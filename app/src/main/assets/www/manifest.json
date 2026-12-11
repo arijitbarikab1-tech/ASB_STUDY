@@ -1,0 +1,9 @@
+{
+  "name": "Attempt to Score Boost Study Tracker",
+  "short_name": "ASB Study",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0c1220",
+  "theme_color": "#0c1220",
+  "orientation": "portrait"
+}
