@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy — ASB Focus: Study Tracker &amp; App Blocker</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --surface: #131b31;
+      --border: #24304d;
+      --text: #e8eefc;
+      --muted: #9fb0d0;
+      --accent: #34d399;
+      --accent-soft: rgba(52, 211, 153, 0.12);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      padding: 32px 16px 64px;
+    }
+    .wrap {
+      max-width: 780px;
+      margin: 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 36px 28px;
+    }
+    .badge {
+      display: inline-block;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+    h1 { margin: 0 0 8px; font-size: 28px; line-height: 1.25; }
+    .meta { color: var(--muted); font-size: 14px; margin-bottom: 28px; }
+    h2 {
+      margin: 28px 0 10px;
+      font-size: 19px;
+      color: #ffffff;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+    }
+    p, li { color: #d5e0f5; font-size: 15px; }
+    ul { padding-left: 20px; }
+    li { margin-bottom: 8px; }
+    .callout {
+      background: rgba(99, 102, 241, 0.12);
+      border-left: 4px solid #6366f1;
+      padding: 14px 16px;
+      border-radius: 10px;
+      margin: 18px 0;
+    }
+    code {
+      background: rgba(255, 255, 255, 0.08);
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 13px;
+    }
+    a { color: var(--accent); }
+    footer {
+      margin-top: 32px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <span class="badge">Privacy First · Zero Ads · Zero Data Selling</span>
+    <h1>Privacy Policy — ASB Focus: Study Tracker &amp; App Blocker</h1>
+    <p class="meta">Effective Date: December 14, 2026 &nbsp;|&nbsp; Package ID: <code>com.asb.studytracker</code></p>
+
+    <p>
+      <strong>ASB Focus (Attempt to Score Boost)</strong> respects your privacy. This Privacy Policy explains what information the app processes, why optional Android permissions are requested, and how you control or delete your data.
+    </p>
+
+    <h2>1. Information We Collect</h2>
+    <ul>
+      <li><strong>Account Information (Optional Cloud Sync):</strong> If you sign up or sign in using Firebase Authentication, we store your email address and unique user ID (<code>uid</code>) solely to authenticate your account and sync your data across your devices.</li>
+      <li><strong>User-Created Study Data:</strong> Study hour logs, subject goals, streak heatmaps, to-do items, mock test scores, error notebook notes, spaced revision schedules, and Focus Mode preferences are stored locally on your device and, when signed in, synced securely to your private path in Google Firebase Realtime Database.</li>
+      <li><strong>No Unrelated Personal Data:</strong> We do not collect contacts, photos, SMS/chat messages, precise GPS location, call logs, or financial/payment details.</li>
+    </ul>
+
+    <h2>2. Sensitive Android Permissions (Strictly Optional &amp; On-Device)</h2>
+    <div class="callout">
+      <strong>Accessibility Service Prominent Disclosure:</strong><br />
+      ASB Focus uses the Android <code>AccessibilityService</code> API (<code>FocusBlockerService</code>) <strong>only if you explicitly enable Focus Mode</strong>. It is used solely on-device to detect the currently open app package and short-form video feeds (such as YouTube Shorts or Instagram Reels) so the app can enforce your chosen Focus Vault blocks, daily Shorts limits, and Overnight Sleep Lock. <strong>ASB Focus never reads, logs, stores, or transmits personal messages, passwords, keystrokes, or private screen text.</strong>
+    </div>
+    <ul>
+      <li><strong>Usage Access (<code>PACKAGE_USAGE_STATS</code>):</strong> Used on-device to measure your daily study app vs. distraction app screen time breakdown and sync accurate totals into your Study Logger.</li>
+      <li><strong>Display Over Other Apps (<code>SYSTEM_ALERT_WINDOW</code>):</strong> Used to display the Focus Vault lock overlay and optional Shorts counter when you open a blocked app during a focus session.</li>
+      <li><strong>Device Admin (Optional Anti-Uninstall):</strong> Only activated if you manually toggle Anti-Uninstall Protection in settings to prevent impulsive uninstallation during an active study session. You can disable it anytime in Android Settings or inside the app.</li>
+      <li><strong>Notifications (<code>POST_NOTIFICATIONS</code>):</strong> Used to deliver your scheduled spaced revision (1-3-7-15) reminders and Focus Mode alerts.</li>
+    </ul>
+
+    <h2>3. Data Sharing &amp; Security</h2>
+    <ul>
+      <li>We <strong>never sell, rent, or share</strong> your personal data with advertisers or data brokers.</li>
+      <li>All cloud sync traffic is encrypted in transit using HTTPS/TLS via Google Firebase.</li>
+      <li>You can use the app without granting Accessibility, Usage Access, or Device Admin permissions if you only want manual study logging and planning.</li>
+    </ul>
+
+    <h2>4. Data Retention &amp; Account Deletion</h2>
+    <p>
+      Your study records remain in your account only while your account is active. You may delete your local data anytime by clearing app storage or uninstalling the app. To permanently delete your cloud account and all Firebase records associated with your email, contact us at <a href="mailto:Arijitbarikab1@gmail.com">Arijitbarikab1@gmail.com</a> with the subject line <code>ASB Focus Account Deletion Request</code>, and we will process your deletion within 7 days.
+    </p>
+
+    <h2>5. Children's Privacy</h2>
+    <p>
+      ASB Focus is a general-audience educational productivity app and does not knowingly collect personal information from children under 13 without parental consent.
+    </p>
+
+    <h2>6. Contact Us</h2>
+    <p>
+      If you have any questions about this Privacy Policy or your data, contact the developer at: <strong>Arijitbarikab1@gmail.com</strong>.
+    </p>
+
+    <footer>
+      ASB Focus: Study Tracker &amp; App Blocker · Built for focused learning.
+    </footer>
+  </main>
+</body>
+</html>

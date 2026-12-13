@@ -4,13 +4,20 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.app.AlarmManager
 import android.app.AppOpsManager
+import android.app.Dialog
 import android.app.PendingIntent
 import android.app.admin.DevicePolicyManager
+import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -18,6 +25,10 @@ import android.os.Handler
 import android.os.Looper
 import android.os.Process
 import android.provider.Settings
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.view.Window
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
@@ -25,7 +36,10 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
-import androidx.appcompat.app.AlertDialog
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -42,7 +56,9 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var webView: WebView
     private val syncHandler = Handler(Looper.getMainLooper())
-    private var permissionDialogShowing = false
+    private var permissionsDialog: Dialog? = null
+    private var permissionsRowsContainer: LinearLayout? = null
+    private var permissionsSubtitleView: TextView? = null
     private var promptedOnceThisSession = false
 
     private val trackedPackages = mapOf(
@@ -60,6 +76,7 @@ class MainActivity : AppCompatActivity() {
         "Learning Capsule",
         "Reasoning by Puneet Sir",
         "SmartKeeda",
+        "Study Quick",
         "English Class"
     )
 
@@ -70,6 +87,10 @@ class MainActivity : AppCompatActivity() {
             pullRulesFromWebApp()
             syncHandler.postDelayed(this, 5_000L)
         }
+    }
+
+    private fun dp(value: Int): Int {
+        return (value * resources.displayMetrics.density).toInt()
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -109,8 +130,27 @@ class MainActivity : AppCompatActivity() {
         syncHandler.postDelayed(syncRunnable, 4_000L)
     }
 
+    override fun onResume() {
+        super.onResume()
+        refreshPermissionsSheetRows()
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 1001) {
+            refreshPermissionsSheetRows()
+        }
+    }
+
     override fun onDestroy() {
         syncHandler.removeCallbacks(syncRunnable)
+        try {
+            permissionsDialog?.dismiss()
+        } catch (_: Exception) {}
         super.onDestroy()
     }
 
@@ -157,66 +197,292 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private data class PermItem(
+        val title: String,
+        val subtitle: String,
+        val granted: Boolean,
+        val action: () -> Unit
+    )
+
+    private fun buildPermissionItems(): List<PermItem> {
+        val items = mutableListOf<PermItem>()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            items.add(
+                PermItem(
+                    title = "Notifications",
+                    subtitle = "Revision reminders & Focus alerts",
+                    granted = hasNotificationPermission(),
+                    action = {
+                        ActivityCompat.requestPermissions(
+                            this,
+                            arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                            1001
+                        )
+                    }
+                )
+            )
+        }
+        items.add(
+            PermItem(
+                title = "Usage Access",
+                subtitle = "Auto-sync Study Apps & Digital Wellbeing",
+                granted = hasUsageAccess(),
+                action = {
+                    try {
+                        startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+                    } catch (_: Exception) {}
+                }
+            )
+        )
+        items.add(
+            PermItem(
+                title = "Display Over Apps",
+                subtitle = "Transparent Shorts & Reels counter",
+                granted = hasOverlayPermission(),
+                action = {
+                    try {
+                        startActivity(
+                            Intent(
+                                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                Uri.parse("package:$packageName")
+                            )
+                        )
+                    } catch (_: Exception) {}
+                }
+            )
+        )
+        items.add(
+            PermItem(
+                title = "Accessibility Guard",
+                subtitle = "Accurate Shorts counter & Shorts-only blocker",
+                granted = isAccessibilityServiceEnabled(),
+                action = {
+                    try {
+                        startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                    } catch (_: Exception) {}
+                }
+            )
+        )
+        return items
+    }
+
+    private fun refreshPermissionsSheetRows() {
+        val dlg = permissionsDialog ?: return
+        if (!dlg.isShowing) return
+        val container = permissionsRowsContainer ?: return
+
+        val items = buildPermissionItems()
+        val remaining = items.count { !it.granted }
+        if (remaining == 0) {
+            dlg.dismiss()
+            permissionsDialog = null
+            Toast.makeText(this, "All ASB Focus permissions enabled!", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        permissionsSubtitleView?.text =
+            "Allow the remaining $remaining permission${if (remaining > 1) "s" else ""} below. Tap any row to grant it:"
+
+        container.removeAllViews()
+        for (item in items) {
+            val rowCard = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(14), dp(12), dp(14), dp(12))
+                background = GradientDrawable().apply {
+                    cornerRadius = dp(18).toFloat()
+                    setColor(if (item.granted) Color.parseColor("#112620") else Color.parseColor("#1D2538"))
+                    setStroke(dp(1), if (item.granted) Color.parseColor("#1E4D3B") else Color.parseColor("#2B3650"))
+                }
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    bottomMargin = dp(10)
+                }
+            }
+
+            val textCol = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginEnd = dp(10)
+                }
+            }
+
+            val titleTv = TextView(this).apply {
+                text = item.title
+                textSize = 15f
+                setTextColor(Color.parseColor("#F8FAFC"))
+                typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+            }
+            val subTv = TextView(this).apply {
+                text = item.subtitle
+                textSize = 12f
+                setTextColor(Color.parseColor("#94A3B8"))
+                setPadding(0, dp(2), 0, 0)
+            }
+            textCol.addView(titleTv)
+            textCol.addView(subTv)
+
+            val pillBtn = TextView(this).apply {
+                text = if (item.granted) "✓ Allowed" else "Allow"
+                textSize = 13f
+                typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+                gravity = Gravity.CENTER
+                setPadding(dp(14), dp(8), dp(14), dp(8))
+                setTextColor(if (item.granted) Color.parseColor("#34D399") else Color.WHITE)
+                background = GradientDrawable().apply {
+                    cornerRadius = dp(20).toFloat()
+                    setColor(if (item.granted) Color.parseColor("#0F3D2E") else Color.parseColor("#3B82F6"))
+                }
+                if (!item.granted) {
+                    setOnClickListener { item.action.invoke() }
+                }
+            }
+
+            if (!item.granted) {
+                rowCard.setOnClickListener { item.action.invoke() }
+            }
+
+            rowCard.addView(textCol)
+            rowCard.addView(pillBtn)
+            container.addView(rowCard)
+        }
+    }
+
     private fun showMissingPermissionsDialog(forceShow: Boolean = false) {
-        if (permissionDialogShowing) return
+        if (permissionsDialog?.isShowing == true) {
+            refreshPermissionsSheetRows()
+            return
+        }
         if (!forceShow && promptedOnceThisSession) return
 
-        val missing = mutableListOf<Pair<String, () -> Unit>>()
-        if (!hasNotificationPermission() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            missing.add("Notifications - Revision Reminders" to {
-                ActivityCompat.requestPermissions(
-                    this,
-                    arrayOf(Manifest.permission.POST_NOTIFICATIONS),
-                    1001
-                )
-            })
-        }
-        if (!hasUsageAccess()) {
-            missing.add("Usage Access - Auto-Sync Study Apps & Social Media" to {
-                try {
-                    startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
-                } catch (_: Exception) {}
-            })
-        }
-        if (!hasOverlayPermission()) {
-            missing.add("Display Over Other Apps - Transparent Shorts Counter" to {
-                try {
-                    startActivity(
-                        Intent(
-                            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                            Uri.parse("package:$packageName")
-                        )
-                    )
-                } catch (_: Exception) {}
-            })
-        }
-        if (!isAccessibilityServiceEnabled()) {
-            missing.add("Accessibility - ASB Focus Mode Guard" to {
-                try {
-                    startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-                } catch (_: Exception) {}
-            })
-        }
+        val items = buildPermissionItems()
+        val remaining = items.count { !it.granted }
+        if (remaining == 0) return
 
-        if (missing.isEmpty()) return
         promptedOnceThisSession = true
-        permissionDialogShowing = true
 
-        val bulletList = missing.joinToString("\n") { "• ${it.first}" }
-        AlertDialog.Builder(this)
-            .setTitle("Enable ASB Focus Permissions")
-            .setMessage("To enable the transparent Shorts counter, Shorts-only blocking, and automatic Study App tracking, please enable:\n\n$bulletList")
-            .setPositiveButton("Grant Next (${missing.first().first.substringBefore(" -")})") { dialog, _ ->
-                permissionDialogShowing = false
-                dialog.dismiss()
-                missing.first().second.invoke()
+        val dialog = Dialog(this)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        dialog.setCancelable(true)
+
+        val sheet = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(12), dp(20), dp(20))
+            background = GradientDrawable().apply {
+                cornerRadii = floatArrayOf(
+                    dp(28).toFloat(), dp(28).toFloat(),
+                    dp(28).toFloat(), dp(28).toFloat(),
+                    dp(28).toFloat(), dp(28).toFloat(),
+                    dp(28).toFloat(), dp(28).toFloat()
+                )
+                setColor(Color.parseColor("#131824"))
+                setStroke(dp(1), Color.parseColor("#2A354D"))
             }
-            .setNegativeButton("Later") { dialog, _ ->
-                permissionDialogShowing = false
+        }
+
+        // Top drag handle pill (Modern Android 14/15 / One UI sheet aesthetic)
+        val handle = View(this).apply {
+            background = GradientDrawable().apply {
+                cornerRadius = dp(4).toFloat()
+                setColor(Color.parseColor("#475569"))
+            }
+            layoutParams = LinearLayout.LayoutParams(dp(42), dp(4)).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                bottomMargin = dp(16)
+            }
+        }
+        sheet.addView(handle)
+
+        val headerTv = TextView(this).apply {
+            text = "Enable ASB Focus Permissions"
+            textSize = 19f
+            setTextColor(Color.parseColor("#F8FAFC"))
+            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+        }
+        sheet.addView(headerTv)
+
+        val subTv = TextView(this).apply {
+            text = "Allow the remaining $remaining permission${if (remaining > 1) "s" else ""} below. Tap any row to grant it:"
+            textSize = 13f
+            setTextColor(Color.parseColor("#94A3B8"))
+            setPadding(0, dp(6), 0, dp(16))
+        }
+        permissionsSubtitleView = subTv
+        sheet.addView(subTv)
+
+        val rowsContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        }
+        permissionsRowsContainer = rowsContainer
+
+        val scrollView = ScrollView(this).apply {
+            addView(rowsContainer)
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        }
+        sheet.addView(scrollView)
+
+        val footerRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.END
+            setPadding(0, dp(10), 0, 0)
+        }
+
+        val laterBtn = TextView(this).apply {
+            text = "Not now"
+            textSize = 14f
+            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+            setTextColor(Color.parseColor("#94A3B8"))
+            setPadding(dp(18), dp(10), dp(18), dp(10))
+            background = GradientDrawable().apply {
+                cornerRadius = dp(20).toFloat()
+                setColor(Color.parseColor("#1E293B"))
+            }
+            setOnClickListener {
                 dialog.dismiss()
             }
-            .setOnDismissListener { permissionDialogShowing = false }
-            .show()
+        }
+        footerRow.addView(laterBtn)
+        sheet.addView(footerRow)
+
+        val outerWrap = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(12), dp(12), dp(16))
+            addView(
+                sheet,
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                )
+            )
+        }
+
+        dialog.setContentView(outerWrap)
+        dialog.window?.apply {
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            setGravity(Gravity.BOTTOM)
+            setDimAmount(0.62f)
+        }
+        dialog.setOnDismissListener {
+            if (permissionsDialog == dialog) {
+                permissionsDialog = null
+                permissionsRowsContainer = null
+                permissionsSubtitleView = null
+            }
+        }
+
+        permissionsDialog = dialog
+        dialog.show()
+        refreshPermissionsSheetRows()
     }
 
     private fun getConfiguredStudyApps(): List<String> {
@@ -238,6 +504,27 @@ class MainActivity : AppCompatActivity() {
             if (list.isEmpty()) defaultStudyApps else list
         } catch (_: Exception) {
             defaultStudyApps
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun isGamePackage(pkg: String): Boolean {
+        val p = pkg.lowercase(Locale.US)
+        if (p.contains("pubg") || p.contains("imobile") || p.contains("bgmi") ||
+            p.contains("freefire") || p.contains("supercell") || p.contains("clash") ||
+            p.contains("ludo") || p.contains("codm") || p.contains("roblox") ||
+            p.contains("minecraft") || p.contains("candycrush") || p.contains("subway") ||
+            p.contains("dream11") || p.contains("garena")
+        ) return true
+        return try {
+            val ai = packageManager.getApplicationInfo(pkg, 0)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && ai.category == ApplicationInfo.CATEGORY_GAME) {
+                true
+            } else {
+                (ai.flags and ApplicationInfo.FLAG_IS_GAME) != 0
+            }
+        } catch (_: Exception) {
+            false
         }
     }
 
@@ -271,6 +558,66 @@ class MainActivity : AppCompatActivity() {
         return null
     }
 
+    /**
+     * Sums exact foreground sessions strictly between local midnight (00:00:00) and now
+     * via UsageEvents (matching Android Digital Wellbeing, without yesterday's bucket leak).
+     */
+    @Suppress("DEPRECATION")
+    private fun computeExactTodayForegroundMs(usm: UsageStatsManager, midnight: Long, now: Long): Map<String, Long> {
+        val events = usm.queryEvents(midnight, now) ?: return emptyMap()
+        val activeStart = mutableMapOf<String, Long>()
+        val seenPkg = mutableSetOf<String>()
+        val totals = mutableMapOf<String, Long>()
+        val ev = UsageEvents.Event()
+
+        while (events.hasNextEvent()) {
+            events.getNextEvent(ev)
+            val ts = ev.timeStamp.coerceIn(midnight, now)
+            val type = ev.eventType
+
+            if (type == UsageEvents.Event.SCREEN_NON_INTERACTIVE ||
+                type == UsageEvents.Event.KEYGUARD_SHOWN
+            ) {
+                for ((openPkg, startTs) in activeStart) {
+                    val dur = (ts - startTs).coerceAtLeast(0L)
+                    totals[openPkg] = (totals[openPkg] ?: 0L) + dur
+                }
+                activeStart.clear()
+                continue
+            }
+
+            val pkg = ev.packageName ?: continue
+            when (type) {
+                UsageEvents.Event.ACTIVITY_RESUMED,
+                UsageEvents.Event.MOVE_TO_FOREGROUND -> {
+                    if (!activeStart.containsKey(pkg)) {
+                        activeStart[pkg] = ts
+                    }
+                    seenPkg.add(pkg)
+                }
+                UsageEvents.Event.ACTIVITY_PAUSED,
+                UsageEvents.Event.MOVE_TO_BACKGROUND,
+                UsageEvents.Event.ACTIVITY_STOPPED -> {
+                    val startTs = activeStart.remove(pkg)
+                    if (startTs != null) {
+                        val dur = (ts - startTs).coerceAtLeast(0L)
+                        totals[pkg] = (totals[pkg] ?: 0L) + dur
+                    } else if (!seenPkg.contains(pkg)) {
+                        val dur = (ts - midnight).coerceAtLeast(0L)
+                        totals[pkg] = (totals[pkg] ?: 0L) + dur
+                    }
+                    seenPkg.add(pkg)
+                }
+            }
+        }
+
+        for ((openPkg, startTs) in activeStart) {
+            val dur = (now - startTs).coerceAtLeast(0L)
+            totals[openPkg] = (totals[openPkg] ?: 0L) + dur
+        }
+        return totals
+    }
+
     private fun syncMobileUsageToWebApp() {
         if (!hasUsageAccess()) return
         val usm = getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
@@ -280,22 +627,17 @@ class MainActivity : AppCompatActivity() {
             set(Calendar.SECOND, 0)
             set(Calendar.MILLISECOND, 0)
         }
-        val stats = usm.queryUsageStats(
-            UsageStatsManager.INTERVAL_DAILY,
-            cal.timeInMillis,
-            System.currentTimeMillis()
-        )
-        if (stats.isNullOrEmpty()) return
+        val midnight = cal.timeInMillis
+        val now = System.currentTimeMillis()
+        val exactTotals = computeExactTodayForegroundMs(usm, midnight, now)
+        if (exactTotals.isEmpty()) return
 
         val studyApps = getConfiguredStudyApps()
         val socialTotals = mutableMapOf<String, Long>()
         val studyTotals = mutableMapOf<String, Long>()
 
-        for (usage in stats) {
-            val ms = usage.totalTimeInForeground
-            if (ms <= 0L) continue
-            val pkg = usage.packageName ?: continue
-            if (pkg == packageName) continue
+        for ((pkg, ms) in exactTotals) {
+            if (ms <= 0L || pkg == packageName) continue
 
             val socialName = trackedPackages[pkg]
             if (socialName != null) {
@@ -307,6 +649,11 @@ class MainActivity : AppCompatActivity() {
             val matchedStudy = matchStudyApp(pkg, label, studyApps)
             if (matchedStudy != null) {
                 studyTotals[matchedStudy] = (studyTotals[matchedStudy] ?: 0L) + ms
+                continue
+            }
+
+            if (isGamePackage(pkg)) {
+                socialTotals["BGMI / Games"] = (socialTotals["BGMI / Games"] ?: 0L) + ms
             }
         }
 
@@ -339,7 +686,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun pullRulesFromWebApp() {
-        val js = "(function(){ if(!window.ASBFocusBridge) return ''; return JSON.stringify({ blocked: window.ASBFocusBridge.getBlockedApps(), antiUninstall: window.ASBFocusBridge.isAntiUninstallEnabled(), overnight: window.ASBFocusBridge.isOvernightLockActive(), shortsHudEnabled: window.ASBFocusBridge.isShortsHudEnabled(), shortsLimit: window.ASBFocusBridge.getShortsLimit(), studyApps: window.ASBFocusBridge.getStudyApps() }); })();"
+        val js = "(function(){ if(!window.ASBFocusBridge) return ''; return JSON.stringify({ blocked: window.ASBFocusBridge.getBlockedApps(), antiUninstall: window.ASBFocusBridge.isAntiUninstallEnabled(), overnight: window.ASBFocusBridge.isOvernightLockActive(), shortsHudEnabled: window.ASBFocusBridge.isShortsHudEnabled(), shortsLimitEnabled: window.ASBFocusBridge.isShortsLimitEnabled(), shortsLimit: window.ASBFocusBridge.getShortsLimit(), fullFocusLock: window.ASBFocusBridge.isFullDeviceFocusLockActive(), studyApps: window.ASBFocusBridge.getStudyApps() }); })();"
         runOnUiThread {
             webView.evaluateJavascript(js) { raw ->
                 if (raw.isNullOrBlank() || raw == "null" || raw == "\"\"") return@evaluateJavascript
@@ -353,6 +700,21 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun checkPermissionsPrompt() {
             runOnUiThread { showMissingPermissionsDialog(forceShow = false) }
+        }
+
+        @JavascriptInterface
+        fun openPermissionsSheet() {
+            runOnUiThread { showMissingPermissionsDialog(forceShow = true) }
+        }
+
+        @JavascriptInterface
+        fun resetNativeShortsCount() {
+            val prefs = ctx.getSharedPreferences("asb_focus_prefs", Context.MODE_PRIVATE)
+            val todayKey = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+            prefs.edit()
+                .putString("shorts_today_date", todayKey)
+                .putInt("shorts_today_count", 0)
+                .apply()
         }
 
         @JavascriptInterface

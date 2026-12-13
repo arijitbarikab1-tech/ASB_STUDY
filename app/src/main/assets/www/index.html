@@ -248,7 +248,7 @@
     }
 
     #appProtectedContent {
-      padding-top: 44px;
+      padding-top: 90px;
     }
 
     /* --- FULL-SCREEN AUTH GATE --- */
@@ -553,7 +553,7 @@
       width: 100%;
       max-width: 1240px;
       margin: 0 auto;
-      padding: 12px 12px 24px;
+      padding: 12px 12px 92px;
       display: flex;
       flex-direction: column;
       gap: 16px;
@@ -1599,6 +1599,10 @@
               <div class="color-swatch" data-swatch="sunset" style="background:#f97316;" onclick="setAccentColor('sunset', this)" title="Sunset Orange"></div>
               <div class="color-swatch" data-swatch="amethyst" style="background:#a855f7;" onclick="setAccentColor('amethyst', this)" title="Amethyst Purple"></div>
               <div class="color-swatch" data-swatch="teal" style="background:#14b8a6;" onclick="setAccentColor('teal', this)" title="Cyber Teal"></div>
+              <div style="margin-left:auto; display:inline-flex; align-items:center; gap:5px;">
+                <button type="button" id="btnUiScaleDown" onclick="adjustAppUiScale(-0.05)" title="Make text & UI smaller" aria-label="Decrease UI size" style="width:26px; height:26px; border-radius:50%; border:1px solid var(--border); background:var(--bg-elevated); color:var(--text); font-size:15px; font-weight:800; line-height:1; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;">−</button>
+                <button type="button" id="btnUiScaleUp" onclick="adjustAppUiScale(0.05)" title="Make text & UI larger" aria-label="Increase UI size" style="width:26px; height:26px; border-radius:50%; border:1px solid var(--border); background:var(--bg-elevated); color:var(--text); font-size:15px; font-weight:800; line-height:1; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;">+</button>
+              </div>
             </div>
           </div>
           <div style="margin-top:4px;">
@@ -1657,8 +1661,7 @@
         <div class="pinned-scroll" id="pinnedTodoStrip"></div>
       </div>
 
-      <div class="top-grid" id="trackerSection">
-
+      <div id="trackerSection" style="display:flex; flex-direction:column; gap:14px;">
         <!-- CARD 1: STUDY & ACTIVITY LOGGER -->
         <div class="card">
           <div class="card-title">
@@ -1730,7 +1733,105 @@
             <div class="list-scroll" id="todayLogList"></div>
           </div>
         </div>
+      </div>
 
+      <!-- STREAK, MONTHLY/YEARLY/31-DAY RATIO CALENDAR & EFFICIENCY -->
+      <div id="efficiencyHeatmapSection" style="display:flex; flex-direction:column; gap:14px;">
+        <div class="section-divider">
+          <h2 style="font-size: 16px; font-weight: 800; letter-spacing:-0.015em;">⚡ Study vs. Distraction &amp; Consistency</h2>
+          <span class="badge badge-sub" id="effScoreBadge">Efficiency: 0%</span>
+        </div>
+
+        <div class="analytics-grid">
+          <div class="card">
+            <div class="card-title" style="margin-bottom:8px; flex-wrap:wrap; gap:6px;">
+              <span style="font-size:15px; font-weight:800;">Study Consistency &amp; Ratio Calendar</span>
+              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                <span class="badge badge-sub" id="heatmapActiveDaysBadge" style="font-size:12px; padding:4px 10px; font-weight:800;">0 Study Days</span>
+                <button type="button" id="hmStreakMinBtn" class="badge badge-date" onclick="editStreakMinHours()" title="Edit minimum study time required to earn a Streak day (e.g. 50m, 1h, 5h)" style="cursor:pointer; border:1px solid var(--border); font-size:11.5px; padding:4px 9px; font-weight:800; display:inline-flex; align-items:center; gap:4px;">Min: 2h ✏️</button>
+              </div>
+            </div>
+            <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:10px;">
+              <div class="mini-stat-card" style="padding:10px 6px;">
+                <div style="font-size:11px; font-weight:600; color:var(--muted);">Study Days</div>
+                <div id="hmStatActiveDays" style="font-size:18px; font-weight:900; color:var(--success); margin-top:2px;">0d</div>
+              </div>
+              <div class="mini-stat-card" style="padding:10px 6px;">
+                <div style="font-size:11px; font-weight:600; color:var(--muted);">🔥 Current Streak</div>
+                <div id="hmStatCurStreak" style="font-size:18px; font-weight:900; color:var(--warning); margin-top:2px;">0 Days</div>
+              </div>
+              <div class="mini-stat-card" style="padding:10px 6px;">
+                <div style="font-size:11px; font-weight:600; color:var(--muted);">🏆 Best Streak</div>
+                <div id="hmStatBestStreak" style="font-size:18px; font-weight:900; color:var(--accent-text); margin-top:2px;">0 Days</div>
+              </div>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
+              <div style="display:flex; align-items:center; gap:4px;">
+                <button type="button" class="btn btn-ghost" style="padding:4px 9px; font-size:11px;" onclick="hmShiftPeriod(-1)">◀</button>
+                <span id="hmPeriodLabel" style="font-size:12px; font-weight:800; min-width:92px; text-align:center;">Month</span>
+                <button type="button" class="btn btn-ghost" style="padding:4px 9px; font-size:11px;" onclick="hmShiftPeriod(1)">▶</button>
+              </div>
+              <div style="display:flex; align-items:center; gap:4px;">
+                <button type="button" id="hmBtn31" class="btn btn-ghost" style="padding:4px 8px; font-size:11px;" onclick="hmSetView('challenge31')">31-Day</button>
+                <button type="button" id="hmBtnMonth" class="btn btn-primary" style="padding:4px 8px; font-size:11px;" onclick="hmSetView('month')">Month</button>
+                <button type="button" id="hmBtnYear" class="btn btn-ghost" style="padding:4px 8px; font-size:11px;" onclick="hmSetView('year')">Full Year</button>
+              </div>
+            </div>
+            <div id="hmMilestoneWrap" style="background:var(--bg-elevated); padding:8px 11px; border-radius:12px; border:1px solid var(--border); margin-bottom:8px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; font-size:11px; font-weight:700; margin-bottom:5px;">
+                <span id="hmMilestoneLabel" style="color:var(--warning);">🔥 7-Day Milestone Progress</span>
+                <span id="hmMilestonePct" style="color:var(--accent-text);">0%</span>
+              </div>
+              <div class="progress-track" style="height:7px;">
+                <div id="hmMilestoneFill" class="progress-fill" style="width:0%; background:linear-gradient(90deg, #f59e0b, #10b981);"></div>
+              </div>
+            </div>
+            <div id="hmSelectedDayPill" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; font-size:11px; color:var(--muted); margin-bottom:6px; padding:6px 10px; border-radius:10px; background:var(--card-soft);">
+              <span>Tap any colored day to inspect its exact Study vs. Distraction ratio.</span>
+            </div>
+            <div id="studyHeatmapContainer"></div>
+            <div class="heatmap-legend">
+              <span><i class="hm-dot" style="background:transparent;"></i>Idle</span>
+              <span><i class="hm-dot" style="background:rgba(239,68,68,0.8);"></i>Negative Ratio</span>
+              <span><i class="hm-dot" style="background:rgba(16,185,129,0.22);"></i>Low</span>
+              <span><i class="hm-dot" style="background:rgba(16,185,129,0.55);"></i>Med</span>
+              <span><i class="hm-dot" style="background:#059669;"></i>Deep Study</span>
+            </div>
+          </div>
+
+          <div class="card" style="display:flex; flex-direction:column; justify-content:space-between; gap:12px;">
+            <div class="card-title" style="margin-bottom:0;">
+              <span>Daily Focus Efficiency</span>
+              <span class="badge" id="effVerdictBadge">Balanced</span>
+            </div>
+            <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px;">
+              <div class="mini-stat-card" style="padding:12px 8px;">
+                <div style="font-size:11px; color:var(--muted);">Study Today</div>
+                <div class="mini-stat-val" id="effStudyVal" style="color:var(--success); font-size:16px;">0h 0m</div>
+              </div>
+              <div class="mini-stat-card" style="padding:12px 8px;">
+                <div style="font-size:11px; color:var(--muted);">Screen Time</div>
+                <div class="mini-stat-val" id="effScreenVal" style="color:var(--warning); font-size:16px;">2h 25m</div>
+              </div>
+              <div class="mini-stat-card" style="padding:12px 8px;">
+                <div style="font-size:11px; color:var(--muted);">Shorts</div>
+                <div class="mini-stat-val" id="effShortsVal" style="color:var(--danger); font-size:16px;">12</div>
+              </div>
+            </div>
+            <div>
+              <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:600; margin-bottom:5px;">
+                <span>Study vs. Screen Ratio</span>
+                <span id="effRatioLabel" style="color:var(--accent-text);">0% Study</span>
+              </div>
+              <div class="progress-track" style="height:9px;">
+                <div id="effRatioBar" class="progress-fill" style="width:0%; background:var(--success);"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:4px;">
         <!-- CARD 2: STRUCTURED TO-DO PLANNER -->
         <div class="card" id="todoSection">
           <div class="card-title">
@@ -1788,7 +1889,6 @@
 
           <div class="list-scroll" id="todoList"></div>
         </div>
-
       </div>
 
       <!-- DEEP ANALYTICS -->
@@ -1838,88 +1938,6 @@
             </div>
             <div class="chart-box"><canvas id="mainCategoryPieChart"></canvas></div>
             <div id="mainCategoryBars" style="margin-top: 12px;"></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- BOTTOM SECTION: STUDY VS. DISTRACTION SCORE & 28-DAY CONSISTENCY HEATMAP -->
-      <div id="efficiencyHeatmapSection" style="display:flex; flex-direction:column; gap:14px;">
-        <div class="section-divider">
-          <h2 style="font-size: 16px; font-weight: 800; letter-spacing:-0.015em;">⚡ Study vs. Distraction &amp; Consistency</h2>
-          <span class="badge badge-sub" id="effScoreBadge">Efficiency: 0%</span>
-        </div>
-
-        <div class="analytics-grid">
-          <div class="card" style="display:flex; flex-direction:column; justify-content:space-between; gap:12px;">
-            <div class="card-title" style="margin-bottom:0;">
-              <span>Daily Focus Efficiency</span>
-              <span class="badge" id="effVerdictBadge">Balanced</span>
-            </div>
-            <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px;">
-              <div class="mini-stat-card" style="padding:12px 8px;">
-                <div style="font-size:11px; color:var(--muted);">Study Today</div>
-                <div class="mini-stat-val" id="effStudyVal" style="color:var(--success); font-size:16px;">0h 0m</div>
-              </div>
-              <div class="mini-stat-card" style="padding:12px 8px;">
-                <div style="font-size:11px; color:var(--muted);">Screen Time</div>
-                <div class="mini-stat-val" id="effScreenVal" style="color:var(--warning); font-size:16px;">2h 25m</div>
-              </div>
-              <div class="mini-stat-card" style="padding:12px 8px;">
-                <div style="font-size:11px; color:var(--muted);">Shorts</div>
-                <div class="mini-stat-val" id="effShortsVal" style="color:var(--danger); font-size:16px;">12</div>
-              </div>
-            </div>
-            <div>
-              <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:600; margin-bottom:5px;">
-                <span>Study vs. Screen Ratio</span>
-                <span id="effRatioLabel" style="color:var(--accent-text);">0% Study</span>
-              </div>
-              <div class="progress-track" style="height:9px;">
-                <div id="effRatioBar" class="progress-fill" style="width:0%; background:var(--success);"></div>
-              </div>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-title" style="margin-bottom:8px; flex-wrap:wrap; gap:6px;">
-              <span style="font-size:15px; font-weight:800;">Study Consistency &amp; Ratio Calendar</span>
-              <span class="badge badge-sub" id="heatmapActiveDaysBadge" style="font-size:12.5px; padding:5px 11px; font-weight:800;">0 Study Days</span>
-            </div>
-            <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:10px;">
-              <div class="mini-stat-card" style="padding:10px 6px;">
-                <div style="font-size:11px; font-weight:600; color:var(--muted);">Study Days</div>
-                <div id="hmStatActiveDays" style="font-size:18px; font-weight:900; color:var(--success); margin-top:2px;">0d</div>
-              </div>
-              <div class="mini-stat-card" style="padding:10px 6px;">
-                <div style="font-size:11px; font-weight:600; color:var(--muted);">🔥 Current Streak</div>
-                <div id="hmStatCurStreak" style="font-size:18px; font-weight:900; color:var(--warning); margin-top:2px;">0 Days</div>
-              </div>
-              <div class="mini-stat-card" style="padding:10px 6px;">
-                <div style="font-size:11px; font-weight:600; color:var(--muted);">🏆 Best Streak</div>
-                <div id="hmStatBestStreak" style="font-size:18px; font-weight:900; color:var(--accent-text); margin-top:2px;">0 Days</div>
-              </div>
-            </div>
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
-              <div style="display:flex; align-items:center; gap:4px;">
-                <button type="button" class="btn btn-ghost" style="padding:4px 9px; font-size:11px;" onclick="hmShiftPeriod(-1)">◀</button>
-                <span id="hmPeriodLabel" style="font-size:12px; font-weight:800; min-width:92px; text-align:center;">Month</span>
-                <button type="button" class="btn btn-ghost" style="padding:4px 9px; font-size:11px;" onclick="hmShiftPeriod(1)">▶</button>
-              </div>
-              <div style="display:flex; align-items:center; gap:4px;">
-                <button type="button" id="hmBtn31" class="btn btn-ghost" style="padding:4px 8px; font-size:11px;" onclick="hmSetView('challenge31')">31-Day</button>
-                <button type="button" id="hmBtnMonth" class="btn btn-primary" style="padding:4px 8px; font-size:11px;" onclick="hmSetView('month')">Month</button>
-                <button type="button" id="hmBtnYear" class="btn btn-ghost" style="padding:4px 8px; font-size:11px;" onclick="hmSetView('year')">Full Year</button>
-              </div>
-            </div>
-            <div style="font-size:11px; color:var(--muted);">Tap any day to load its full study &amp; app breakdown at the top.</div>
-            <div id="studyHeatmapContainer"></div>
-            <div class="heatmap-legend">
-              <span><i class="hm-dot" style="background:transparent;"></i>Idle</span>
-              <span><i class="hm-dot" style="background:rgba(239,68,68,0.8);"></i>Negative Ratio</span>
-              <span><i class="hm-dot" style="background:rgba(16,185,129,0.22);"></i>Low</span>
-              <span><i class="hm-dot" style="background:rgba(16,185,129,0.55);"></i>Med</span>
-              <span><i class="hm-dot" style="background:#059669;"></i>Deep Study</span>
-            </div>
           </div>
         </div>
       </div>
@@ -2104,6 +2122,10 @@
                 <button type="button" class="btn btn-soft btn-xs" onclick="fmResetShorts()">Reset Count</button>
               </div>
               <div style="display:flex; justify-content:space-between; align-items:center; background:var(--card-solid); padding:8px 10px; border-radius:12px; font-size:11px;">
+                <span style="font-weight:600;">Daily Shorts / Reels Limit Block (Auto-Exit at Cap)</span>
+                <button type="button" id="fmToggleShortsLimitOverview" class="fm-switch on" onclick="fmRequestToggleShortsLimit()" aria-label="Toggle Daily Shorts Limit"></button>
+              </div>
+              <div style="display:flex; justify-content:space-between; align-items:center; background:var(--card-solid); padding:8px 10px; border-radius:12px; font-size:11px;">
                 <span style="font-weight:600;">Transparent Shorts/Reels Watermark Counter (YouTube/Reels Overlay)</span>
                 <button type="button" id="fmToggleShortsHud" class="fm-switch on" onclick="fmToggleShortsOverlayHud()" aria-label="Transparent Shorts Counter"></button>
               </div>
@@ -2175,12 +2197,19 @@
             </div>
 
             <div id="fmVaultSetupBox" style="width:100%; display:flex; flex-direction:column; gap:10px;">
-              <div class="btn-group" style="justify-content:center;">
-                <button type="button" class="date-pill" data-fm-mins="15" onclick="fmSelectVaultMins(15, this)">15m</button>
-                <button type="button" class="date-pill active" data-fm-mins="25" onclick="fmSelectVaultMins(25, this)">25m Pomodoro</button>
-                <button type="button" class="date-pill" data-fm-mins="45" onclick="fmSelectVaultMins(45, this)">45m Study</button>
-                <button type="button" class="date-pill" data-fm-mins="60" onclick="fmSelectVaultMins(60, this)">60m Deep</button>
-                <button type="button" class="date-pill" data-fm-mins="1" onclick="fmSelectVaultMins(1, this)">1m Test</button>
+              <div class="btn-group" style="justify-content:center; flex-wrap:wrap;">
+                <button type="button" class="date-pill" data-fm-mins="25" onclick="fmSelectVaultMins(25, this)">25m</button>
+                <button type="button" class="date-pill" data-fm-mins="45" onclick="fmSelectVaultMins(45, this)">45m</button>
+                <button type="button" class="date-pill active" data-fm-mins="60" onclick="fmSelectVaultMins(60, this)">1h</button>
+                <button type="button" class="date-pill" data-fm-mins="120" onclick="fmSelectVaultMins(120, this)">2h</button>
+                <button type="button" class="date-pill" data-fm-mins="180" onclick="fmSelectVaultMins(180, this)">3h</button>
+              </div>
+              <div style="display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap; background:var(--bg-elevated); padding:9px 12px; border-radius:12px; border:1px solid var(--border);">
+                <span style="font-size:11px; font-weight:700; color:var(--muted);">Custom Duration:</span>
+                <input type="number" id="fmVaultCustomHours" min="0" max="24" value="1" oninput="fmApplyCustomVaultDuration()" style="width:58px; padding:5px 7px; font-size:12px; text-align:center;" aria-label="Custom Focus Hours" />
+                <span style="font-size:11px; color:var(--muted);">h</span>
+                <input type="number" id="fmVaultCustomMins" min="0" max="59" value="0" oninput="fmApplyCustomVaultDuration()" style="width:58px; padding:5px 7px; font-size:12px; text-align:center;" aria-label="Custom Focus Minutes" />
+                <span style="font-size:11px; color:var(--muted);">m</span>
               </div>
               <div class="fm-grid-equal" style="text-align:left;">
                 <div>
@@ -2199,6 +2228,13 @@
                 <label>Auto-Log to Banking Section on Completion</label>
                 <select id="fmVaultSubcatSelect" class="subcat-dropdown"></select>
               </div>
+              <label style="display:flex; align-items:flex-start; gap:10px; text-align:left; background:rgba(239,68,68,0.08); padding:10px 12px; border-radius:12px; border:1px solid rgba(239,68,68,0.28); cursor:pointer; margin:0;">
+                <input type="checkbox" id="fmVaultLockAllAppsChk" onchange="fmToggleLockAllAppsDuringFocus(this.checked)" style="width:18px; height:18px; margin-top:2px; accent-color:#ef4444; flex-shrink:0;" />
+                <span style="font-size:12px; line-height:1.4; color:var(--text);">
+                  <strong>Lock ALL other applications until Focus session completes</strong><br />
+                  <span style="font-size:11px; color:var(--muted);">Blocks every distraction app on your phone while this Focus timer runs (only ASB, configured Study Apps, and phone calls stay open).</span>
+                </span>
+              </label>
             </div>
 
             <div class="btn-group" style="justify-content:center;">
@@ -2324,15 +2360,29 @@
                 <label>Active On-Screen Wait Timer</label>
                 <select id="fmSettingWaitSeconds" onchange="fmUpdateChallengeConfig()">
                   <option value="30">30 Seconds</option>
-                  <option value="45" selected>45 Seconds (Recommended)</option>
-                  <option value="60">60 Seconds (1 Minute)</option>
+                  <option value="45" selected>45 Seconds</option>
+                  <option value="60">1 Minute (60s)</option>
+                  <option value="180">3 Minutes (180s)</option>
+                  <option value="300">5 Minutes (300s)</option>
+                  <option value="600">10 Minutes (600s)</option>
+                  <option value="custom">Custom Wait Time...</option>
                 </select>
+                <div id="fmCustomWaitRow" style="display:none; align-items:center; gap:6px; margin-top:6px;">
+                  <input type="number" id="fmCustomWaitMins" min="1" max="60" value="3" style="width:76px; padding:6px 8px; font-size:12px;" />
+                  <span style="font-size:11px; color:var(--muted);">min</span>
+                  <button type="button" class="btn btn-primary btn-xs" onclick="fmApplyCustomWaitMins()">Apply</button>
+                </div>
               </div>
+            </div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; background:var(--bg-elevated); padding:10px 12px; border-radius:10px; border:1px solid var(--border);">
+              <span style="font-size:12px; font-weight:600;">Daily Shorts / Reels Limit Block</span>
+              <button type="button" id="fmToggleShortsLimitMain" class="fm-switch on" onclick="fmRequestToggleShortsLimit()"></button>
             </div>
 
             <div>
               <label>Daily Shorts / Reels Cap</label>
-              <input type="number" id="fmSettingShortsLimit" min="1" max="200" value="20" onchange="fmUpdateShortsLimit(this.value)" />
+              <input type="number" id="fmSettingShortsLimit" min="1" max="500" value="20" onchange="fmUpdateShortsLimit(this.value)" />
             </div>
 
             <div style="display:flex; justify-content:space-between; align-items:center; background:var(--bg-elevated); padding:10px 12px; border-radius:10px; border:1px solid var(--border);">
@@ -2685,9 +2735,23 @@
             <div><label>Eng %</label><input type="number" id="mockAccEng" min="0" max="100" placeholder="80" /></div>
             <div><label>GA %</label><input type="number" id="mockAccGA" min="0" max="100" placeholder="75" /></div>
           </div>
-          <div class="form-group">
-            <label>Top Weak Topics to Fix</label>
-            <input type="text" id="mockWeakInput" placeholder="e.g. Variable Puzzle, Boat & Stream DI" />
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
+            <div>
+              <label>Primary Mistake Type</label>
+              <select id="mockErrorTag">
+                <option value="">None / Clean Mock</option>
+                <option value="Silly Calculation">Silly Calculation</option>
+                <option value="Time Pressure">Time Pressure</option>
+                <option value="Concept Gap">Concept Gap</option>
+                <option value="Guesswork / Negative">Guesswork / Negative</option>
+                <option value="Misread Question">Misread Question</option>
+                <option value="Puzzle / DI Trap">Puzzle / DI Trap</option>
+              </select>
+            </div>
+            <div>
+              <label>Weak Topics / Error Note</label>
+              <input type="text" id="mockWeakInput" placeholder="e.g. Floor Puzzle, Boat & Stream DI" />
+            </div>
           </div>
           <button type="button" class="btn btn-primary" style="width:100%;" onclick="addMockTestEntry()">+ Save Mock Test</button>
         </div>
@@ -2698,6 +2762,7 @@
             <span class="badge badge-sub" id="mockAvgBadge">Avg: --</span>
           </div>
           <div class="chart-box" style="height:220px;"><canvas id="mockTrendChart"></canvas></div>
+          <div id="mockWeakPatternsBox" style="display:none; background:var(--bg-elevated); padding:9px 11px; border-radius:12px; border:1px solid var(--border); font-size:11px;"></div>
           <div class="list-scroll" id="mockTestList" style="max-height:240px;"></div>
         </div>
       </div>
@@ -2898,9 +2963,13 @@
         urgesResisted: 4,
         shortsWatched: 12,
         shortsLimit: 20,
+        shortsLimitEnabled: true,
         shortsHudEnabled: true,
+        syncOffsets: {},
         relaxMode: { lastUsedAt: 0, activeUntil: 0, durationMins: 30 },
-        studyApps: ['Learning Capsule', 'Reasoning by Puneet Sir', 'SmartKeeda', 'English Class'],
+        studyApps: ['Learning Capsule', 'Reasoning by Puneet Sir', 'SmartKeeda', 'Study Quick', 'English Class'],
+        studyAppsCustomized: false,
+        lockAllAppsDuringFocus: false,
         apps: [
           { id: 'fm-1', name: 'Instagram', category: 'Social', usedMins: 45, limitMins: 45, strict: true, sealInBox: true, color: '#ec4899' },
           { id: 'fm-2', name: 'YouTube', category: 'Video', usedMins: 50, limitMins: 60, strict: true, sealInBox: true, color: '#ef4444' },
@@ -3016,6 +3085,7 @@
       if (!db.focusMode || typeof db.focusMode !== 'object') db.focusMode = def;
       const fm = db.focusMode;
       Object.keys(def).forEach(k => {
+        if (k === 'studyApps') return;
         if (fm[k] === undefined) fm[k] = def[k];
       });
       if (!fm.overnightLock || typeof fm.overnightLock !== 'object') {
@@ -3041,7 +3111,14 @@
       if (!Array.isArray(fm.apps)) fm.apps = def.apps;
       if (!Array.isArray(fm.schedules)) fm.schedules = def.schedules;
       if (!Array.isArray(fm.focusHistory)) fm.focusHistory = def.focusHistory;
-      if (!Array.isArray(fm.studyApps) || fm.studyApps.length === 0) fm.studyApps = [...def.studyApps];
+      if (!Array.isArray(fm.studyApps)) {
+        fm.studyApps = fm.studyAppsCustomized ? [] : [...def.studyApps];
+      } else if (fm.studyApps.length === 0 && !fm.studyAppsCustomized) {
+        fm.studyApps = [...def.studyApps];
+      }
+      if (fm.lockAllAppsDuringFocus === undefined) fm.lockAllAppsDuringFocus = false;
+      if (!fm.syncOffsets || typeof fm.syncOffsets !== 'object') fm.syncOffsets = {};
+      if (fm.shortsLimitEnabled === undefined) fm.shortsLimitEnabled = true;
       return fm;
     }
 
@@ -3336,7 +3413,12 @@
               ...(baseFM.windowsSync || {}),
               ...(incFM.windowsSync || {})
             },
-            studyApps: Array.from(new Set([...(defFM.studyApps || []), ...(baseFM.studyApps || []), ...(incFM.studyApps || [])]))
+            studyApps: incFM.studyAppsCustomized
+              ? (Array.isArray(incFM.studyApps) ? [...incFM.studyApps] : [])
+              : (baseFM.studyAppsCustomized
+                  ? (Array.isArray(baseFM.studyApps) ? [...baseFM.studyApps] : [])
+                  : Array.from(new Set([...(defFM.studyApps || []), ...(baseFM.studyApps || []), ...(incFM.studyApps || [])]))),
+            studyAppsCustomized: Boolean(incFM.studyAppsCustomized || baseFM.studyAppsCustomized)
           }
         : baseFM;
 
@@ -3806,15 +3888,156 @@
       if (pill) pill.classList.toggle('locked-state', Boolean(fm.strictLimitsLocked || fmVault.running || fmIsOvernightLockNow()));
     }
 
+    function applyAppUiScale(scaleVal) {
+      const clamped = Math.max(0.75, Math.min(1.15, Math.round((Number(scaleVal) || 1) * 100) / 100));
+      // Keep <html>/<body> at zoom: 1 so position:fixed bottom:0 never breaks, while scaling EVERY UI surface uniformly!
+      document.documentElement.style.zoom = '';
+      document.documentElement.style.setProperty('--ui-scale', String(clamped));
+      const targets = document.querySelectorAll(
+        '.container, .fm-container, .slim-top-bar, .app-header, .bottom-nav, .drawer-panel, .fm-header, .fm-modal-card'
+      );
+      targets.forEach(el => {
+        el.style.zoom = String(clamped);
+      });
+      // Keep top clearance perfectly matched to scaled fixed headers (36px + 48px + 6px = 90px base)
+      const protectedWrap = document.getElementById('appProtectedContent');
+      if (protectedWrap) {
+        protectedWrap.style.paddingTop = `${Math.round(90 * clamped)}px`;
+      }
+      try { localStorage.setItem('asb_ui_scale', String(clamped)); } catch (e) {}
+      return clamped;
+    }
+
+    function adjustAppUiScale(delta) {
+      const current = Number(db.settings?.uiScale || localStorage.getItem('asb_ui_scale') || 1) || 1;
+      const next = applyAppUiScale(current + delta);
+      if (!db.settings) db.settings = {};
+      db.settings.uiScale = next;
+      saveDB(true);
+      showAsbToast(`App size: ${Math.round(next * 100)}%`, 'success');
+    }
+
+    // Restore saved UI scale cleanly on content containers after DOM ready
+    try {
+      const savedScale = parseFloat(localStorage.getItem('asb_ui_scale'));
+      if (!isNaN(savedScale) && savedScale >= 0.75 && savedScale <= 1.15) {
+        applyAppUiScale(savedScale);
+      }
+    } catch (e) {}
+
+    function getStreakMinMins() {
+      const m = Number(db.settings?.streakMinMins);
+      if (!isNaN(m) && m >= 1) return Math.round(m);
+      const h = Number(db.settings?.streakMinHours);
+      if (!isNaN(h) && h > 0) return Math.max(1, Math.round(h * 60));
+      return 120; // Default 2h
+    }
+
+    function getStreakMinHours() {
+      return getStreakMinMins() / 60;
+    }
+
+    function formatStreakMinsLabel(mins) {
+      const m = Math.max(1, Math.round(Number(mins) || 120));
+      if (m < 60) return `${m}m`;
+      const h = Math.floor(m / 60);
+      const rem = m % 60;
+      return rem === 0 ? `${h}h` : `${h}h ${rem}m`;
+    }
+
+    function formatStreakHoursLabel(h) {
+      return formatStreakMinsLabel(Math.round((Number(h) || 2) * 60));
+    }
+
+    function parseStreakMinInput(raw) {
+      const s = String(raw || '').trim().toLowerCase();
+      if (!s) return NaN;
+      // Plain number <= 24 means hours (e.g. "5" -> 300m, "1.5" -> 90m); plain number > 24 means minutes (e.g. "50" -> 50m, "90" -> 90m)
+      if (/^\d+(\.\d+)?$/.test(s)) {
+        const num = parseFloat(s);
+        return num <= 24 ? Math.round(num * 60) : Math.round(num);
+      }
+      // Explicit minutes / hours / h:m format (e.g. "50m", "30 min", "1h 30m", "5h", "1:30")
+      if (typeof parseFlexibleMins === 'function') {
+        return parseFlexibleMins(s);
+      }
+      return NaN;
+    }
+
+    let asbDurationModalCb = null;
+    let asbDurationAllowZero = false;
+
+    function openAsbDurationModal({ title, subtitle, initialMins, allowZero = false, onSave }) {
+      const total = Math.max(0, Math.round(Number(initialMins) || 0));
+      asbDurationModalCb = onSave;
+      asbDurationAllowZero = Boolean(allowZero);
+      document.getElementById('asbDurModalTitle').textContent = title || 'Edit Duration';
+      document.getElementById('asbDurModalSubtitle').textContent = subtitle || '';
+      const hInp = document.getElementById('asbDurHoursInput');
+      const mInp = document.getElementById('asbDurMinsInput');
+      hInp.value = String(Math.floor(total / 60));
+      mInp.value = String(total % 60);
+      const modal = document.getElementById('asbDurationModal');
+      if (modal) modal.classList.add('open');
+      setTimeout(() => { hInp.focus(); hInp.select(); }, 60);
+    }
+
+    function closeAsbDurationModal() {
+      const modal = document.getElementById('asbDurationModal');
+      if (modal) modal.classList.remove('open');
+      asbDurationModalCb = null;
+    }
+
+    function saveAsbDurationModal() {
+      const hrs = Math.max(0, Math.min(24, parseInt(document.getElementById('asbDurHoursInput').value, 10) || 0));
+      const mins = Math.max(0, Math.min(59, parseInt(document.getElementById('asbDurMinsInput').value, 10) || 0));
+      const totalMins = hrs * 60 + mins;
+      if (!asbDurationAllowZero && totalMins < 1) {
+        showAsbToast('Please enter at least 1 minute.', 'warn');
+        return;
+      }
+      const cb = asbDurationModalCb;
+      closeAsbDurationModal();
+      if (typeof cb === 'function') cb(totalMins);
+    }
+
+    function editStreakMinHours() {
+      const curMins = getStreakMinMins();
+      openAsbDurationModal({
+        title: 'Minimum Study for Streak',
+        subtitle: 'Set the exact hours and minutes you must study in a day to earn a Streak day (e.g. 0h 50m, 1h 0m, or 5h 0m).',
+        initialMins: curMins,
+        allowZero: false,
+        onSave: (nextMins) => {
+          if (!db.settings) db.settings = {};
+          db.settings.streakMinMins = nextMins;
+          db.settings.streakMinHours = Math.round((nextMins / 60) * 100) / 100;
+          saveDB(true);
+          renderDrawerStats();
+          renderStudyConsistencyCalendar();
+          showAsbToast(`Streak minimum set to ${formatStreakMinsLabel(nextMins)}/day.`, 'success');
+        }
+      });
+    }
+
     function renderDrawerStats() {
       const totalStudyMins = (db.logs || []).filter(l => l.isStudy).reduce((a, b) => a + (b.minutes || 0), 0);
       const doneTasks = (db.todos || []).filter(t => t.done).length;
-      const studyDates = new Set((db.logs || []).filter(l => l.isStudy && l.minutes > 0).map(l => l.date));
+      const minStreakMins = Math.max(1, Math.round(getStreakMinHours() * 60));
+      const sByDate = {}, socByDate = {};
+      (db.logs || []).forEach(l => {
+        if (!l || !l.date) return;
+        const m = Number(l.minutes || 0);
+        if (l.isStudy) sByDate[l.date] = (sByDate[l.date] || 0) + m;
+        else if (l.mainCategory === 'Social Media') socByDate[l.date] = (socByDate[l.date] || 0) + m;
+      });
       let streak = 0;
       const cursor = new Date();
       for (let i = 0; i < 365; i++) {
         const iso = getLocalISODate(cursor);
-        if (studyDates.has(iso)) streak++;
+        const s = sByDate[iso] || 0;
+        const soc = socByDate[iso] || 0;
+        if (s >= minStreakMins && s >= soc) streak++;
         else if (i > 0) break;
         cursor.setDate(cursor.getDate() - 1);
       }
@@ -3872,8 +4095,9 @@
             </div>
             <div style="font-weight:600; color:var(--text); margin-top:2px;">${escapeHtml(l.note)}</div>
           </div>
-          <div style="display:flex; align-items:center; gap:8px;">
+          <div style="display:flex; align-items:center; gap:6px;">
             <span style="font-weight:800; color:var(--accent-text); white-space:nowrap;">${formatMinsHM(l.minutes)}</span>
+            <button type="button" class="btn btn-soft btn-xs" style="padding:3px 7px; font-size:11px;" title="Edit duration" onclick="editLogMinutes(${l.id})">✏️</button>
             <button class="del-btn" onclick="deleteLog(${l.id})">✕</button>
           </div>
         </div>
@@ -4069,7 +4293,8 @@
       fmClearChallengeTimer();
       const fm = ensureFocusModeObj();
       const pCount = Number(fm.puzzleCount) === 1 ? 1 : 2;
-      const waitSecs = [30, 45, 60].includes(Number(fm.waitSeconds)) ? Number(fm.waitSeconds) : 45;
+      const rawWait = Math.round(Number(fm.waitSeconds) || 45);
+      const waitSecs = Math.max(10, Math.min(3600, rawWait));
       const p = fmGeneratePuzzle();
 
       fmChallenge = {
@@ -4084,7 +4309,8 @@
       };
 
       document.getElementById('fmChallengeTitle').textContent = title || 'Anti-Impulse Unlock Challenge';
-      document.getElementById('fmChallengeSubtitle').textContent = `Solve ${pCount} ${pCount > 1 ? 'Puzzles' : 'Puzzle'} + wait ${waitSecs}s actively on screen`;
+      const waitLabel = waitSecs >= 60 ? `${Math.floor(waitSecs / 60)}m${waitSecs % 60 ? ' ' + (waitSecs % 60) + 's' : ''}` : `${waitSecs}s`;
+      document.getElementById('fmChallengeSubtitle').textContent = `Solve ${pCount} ${pCount > 1 ? 'Puzzles' : 'Puzzle'} + wait ${waitLabel} actively on screen`;
       document.getElementById('fmPuzzleStepBadge').textContent = `Puzzle 1 of ${pCount}`;
       document.getElementById('fmPuzzleQuestion').textContent = p.text;
       document.getElementById('fmPuzzleInput').value = '';
@@ -4122,9 +4348,10 @@
         const ring = document.getElementById('fmWaitRingCircle');
         const circ = 2 * Math.PI * 68;
         ring.style.strokeDashoffset = '0';
-        clockEl.textContent = `${fmChallenge.waitRemaining}s`;
+        const fmtWait = (s) => s >= 60 ? `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` : `${s}s`;
+        clockEl.textContent = fmtWait(fmChallenge.waitRemaining);
         btn.disabled = true;
-        btn.textContent = `Wait ${fmChallenge.waitRemaining}s on Screen to Unlock...`;
+        btn.textContent = `Wait ${fmtWait(fmChallenge.waitRemaining)} on Screen to Unlock...`;
         document.getElementById('fmWaitGuidance').textContent = 'Timer runs only while this screen stays open in front of you. Take a breath — is breaking your focus rule worth it?';
 
         fmChallenge.waitInterval = setInterval(() => {
@@ -4139,8 +4366,8 @@
             btn.textContent = 'Confirm Unlock Now';
             fmPlayChime('lock');
           } else {
-            clockEl.textContent = `${fmChallenge.waitRemaining}s`;
-            btn.textContent = `Wait ${fmChallenge.waitRemaining}s on Screen to Unlock...`;
+            clockEl.textContent = fmtWait(fmChallenge.waitRemaining);
+            btn.textContent = `Wait ${fmtWait(fmChallenge.waitRemaining)} on Screen to Unlock...`;
           }
         }, 1000);
       } else {
@@ -4289,17 +4516,46 @@
     function fmUpdateChallengeConfig() {
       const fm = ensureFocusModeObj();
       const newP = Number(document.getElementById('fmSettingPuzzleCount').value) || 2;
-      const newW = Number(document.getElementById('fmSettingWaitSeconds').value) || 45;
+      const selVal = document.getElementById('fmSettingWaitSeconds').value;
+      const customRow = document.getElementById('fmCustomWaitRow');
+      if (selVal === 'custom') {
+        if (customRow) customRow.style.display = 'flex';
+        return;
+      }
+      if (customRow) customRow.style.display = 'none';
+      const newW = Math.max(10, Math.min(3600, Number(selVal) || 45));
       const isWeakening = (newP < fm.puzzleCount) || (newW < fm.waitSeconds);
+      const waitTxt = newW >= 60 ? `${Math.round(newW / 60)} min` : `${newW}s`;
       const applyIt = () => {
-        fm.puzzleCount = newP;
-        fm.waitSeconds = newW;
+        const liveFm = ensureFocusModeObj();
+        liveFm.puzzleCount = newP;
+        liveFm.waitSeconds = newW;
         saveDB(true);
-        showAsbToast(`Unlock challenge set to ${newP} ${newP > 1 ? 'Puzzles' : 'Puzzle'} + ${newW}s wait.`, 'success');
+        renderFocusModeAll();
+        showAsbToast(`Unlock challenge set to ${newP} ${newP > 1 ? 'Puzzles' : 'Puzzle'} + ${waitTxt} wait.`, 'success');
       };
       if (fm.strictLimitsLocked && isWeakening) {
         renderFocusModeAll();
         fmOpenUnlockChallenge('Lower Unlock Challenge Difficulty', applyIt);
+      } else {
+        applyIt();
+      }
+    }
+
+    function fmApplyCustomWaitMins() {
+      const fm = ensureFocusModeObj();
+      const mins = Math.max(1, Math.min(60, parseInt(document.getElementById('fmCustomWaitMins')?.value, 10) || 3));
+      const newW = mins * 60;
+      const isWeakening = newW < Number(fm.waitSeconds || 45);
+      const applyIt = () => {
+        const liveFm = ensureFocusModeObj();
+        liveFm.waitSeconds = newW;
+        saveDB(true);
+        renderFocusModeAll();
+        showAsbToast(`Unlock wait timer set to ${mins} min.`, 'success');
+      };
+      if (fm.strictLimitsLocked && isWeakening) {
+        fmOpenUnlockChallenge('Lower Unlock Challenge Wait Time', applyIt);
       } else {
         applyIt();
       }
@@ -4324,21 +4580,190 @@
 
     function fmResetShorts() {
       const fm = ensureFocusModeObj();
-      const doIt = () => { ensureFocusModeObj().shortsWatched = 0; saveDB(true); renderFocusModeAll(); showAsbToast('Shorts count reset to 0.', 'success'); };
+      const doIt = () => {
+        ensureFocusModeObj().shortsWatched = 0;
+        try { window.ASBAndroidNative && window.ASBAndroidNative.resetNativeShortsCount && window.ASBAndroidNative.resetNativeShortsCount(); } catch (e) {}
+        saveDB(true);
+        renderFocusModeAll();
+        showAsbToast('Shorts count reset to 0.', 'success');
+      };
       if (fm.strictLimitsLocked) fmOpenUnlockChallenge('Reset Shorts Counter', doIt);
       else doIt();
+    }
+
+    function fmRequestToggleShortsLimit() {
+      const fm = ensureFocusModeObj();
+      const currentlyOn = fm.shortsLimitEnabled !== false;
+      if (currentlyOn && fm.strictLimitsLocked) {
+        fmOpenUnlockChallenge('Turn OFF Daily Shorts Limit', () => {
+          ensureFocusModeObj().shortsLimitEnabled = false;
+          saveDB(true);
+          renderFocusModeAll();
+          showAsbToast('Daily Shorts limit turned OFF.', 'success');
+        });
+        return;
+      }
+      fm.shortsLimitEnabled = !currentlyOn;
+      saveDB(true);
+      renderFocusModeAll();
+      showAsbToast(fm.shortsLimitEnabled ? 'Daily Shorts limit enabled.' : 'Daily Shorts limit turned OFF (blocking paused).', 'success');
     }
 
     function fmUpdateShortsLimit(val) {
       const fm = ensureFocusModeObj();
       const num = Math.max(1, parseInt(val) || 20);
-      if (fm.strictLimitsLocked && num > fm.shortsLimit) {
+      if (fm.strictLimitsLocked && fm.shortsLimitEnabled !== false && num > fm.shortsLimit) {
         document.getElementById('fmSettingShortsLimit').value = fm.shortsLimit;
         fmOpenUnlockChallenge('Increase Daily Shorts Cap', () => { ensureFocusModeObj().shortsLimit = num; saveDB(true); renderFocusModeAll(); });
         return;
       }
       fm.shortsLimit = num;
       saveDB(true);
+      renderFocusModeAll();
+    }
+
+    function parseFlexibleMins(raw) {
+      const s = String(raw || '').trim().toLowerCase();
+      if (!s) return NaN;
+      if (/^\d+(\.\d+)?$/.test(s)) return Math.max(0, Math.round(Number(s)));
+      const colonMatch = s.match(/^(\d+)\s*:\s*(\d+)$/);
+      if (colonMatch) return Math.max(0, parseInt(colonMatch[1], 10) * 60 + parseInt(colonMatch[2], 10));
+      const hmMatch = s.match(/(?:(\d+(?:\.\d+)?)\s*h(?:ours?|rs?)?)?\s*(?:(\d+)\s*m(?:ins?|inutes?)?)?/);
+      if (hmMatch && (hmMatch[1] || hmMatch[2])) {
+        const hrs = hmMatch[1] ? parseFloat(hmMatch[1]) : 0;
+        const mins = hmMatch[2] ? parseInt(hmMatch[2], 10) : 0;
+        return Math.max(0, Math.round(hrs * 60 + mins));
+      }
+      return NaN;
+    }
+
+    function fmApplySyncOffset(appName, rawMins) {
+      const fm = ensureFocusModeObj();
+      const todayStr = getLocalISODate(new Date());
+      const key = String(appName || '').trim().toLowerCase();
+      if (!key) return Math.max(0, Math.round(Number(rawMins) || 0));
+      if (!fm.syncOffsets || typeof fm.syncOffsets !== 'object') fm.syncOffsets = {};
+      const cleanRaw = Math.max(0, Math.round(Number(rawMins) || 0));
+      let rec = fm.syncOffsets[key];
+      if (!rec || rec.date !== todayStr) {
+        rec = { date: todayStr, offsetMins: 0, lastRawMins: cleanRaw };
+        fm.syncOffsets[key] = rec;
+      } else {
+        rec.lastRawMins = cleanRaw;
+      }
+      return Math.max(0, Math.round(cleanRaw + (Number(rec.offsetMins) || 0)));
+    }
+
+    function fmCalibrateAppUsage(appName, desiredMins, isStudyApp = false) {
+      const fm = ensureFocusModeObj();
+      const todayStr = getLocalISODate(new Date());
+      const cleanName = String(appName || '').trim();
+      const key = cleanName.toLowerCase();
+      const target = Math.max(0, Math.round(Number(desiredMins) || 0));
+      if (!fm.syncOffsets || typeof fm.syncOffsets !== 'object') fm.syncOffsets = {};
+
+      const existingApp = fm.apps.find(a => a.name.toLowerCase() === key);
+      const existingLog = (db.logs || []).find(
+        l => l && l.date === todayStr && l.autoTracked === true &&
+          (isStudyApp ? l.autoTrackType === 'study' : l.autoTrackType !== 'study') &&
+          String(l.sourceApp || l.subCategory || '').toLowerCase() === key
+      );
+
+      const prevRec = fm.syncOffsets[key];
+      const baseRaw = (prevRec && prevRec.date === todayStr && typeof prevRec.lastRawMins === 'number')
+        ? prevRec.lastRawMins
+        : ((existingLog && existingLog.calibratedDate === todayStr && typeof existingLog.lastRawSyncedMins === 'number')
+            ? existingLog.lastRawSyncedMins
+            : (existingApp ? Number(existingApp.usedMins || 0) : (existingLog ? Number(existingLog.minutes || 0) : 0)));
+
+      fm.syncOffsets[key] = {
+        date: todayStr,
+        offsetMins: target - baseRaw,
+        lastRawMins: baseRaw
+      };
+
+      if (!isStudyApp && existingApp) {
+        existingApp.usedMins = target;
+      }
+
+      if (existingLog) {
+        if (target <= 0) {
+          db.logs = db.logs.filter(l => l.id !== existingLog.id);
+        } else {
+          existingLog.minutes = target;
+          existingLog.calibratedOffsetMins = target - baseRaw;
+          existingLog.calibratedDate = todayStr;
+          existingLog.lastRawSyncedMins = baseRaw;
+          existingLog.note = isStudyApp
+            ? `Auto-tracked Study (${cleanName}) · Calibrated`
+            : 'Synced from Digital Wellbeing (Calibrated)';
+          existingLog.updatedAt = Date.now();
+        }
+      } else if (target >= 1 && cleanName) {
+        if (!Array.isArray(db.logs)) db.logs = [];
+        db.logs.unshift({
+          id: Date.now() + Math.floor(Math.random() * 1000),
+          updatedAt: Date.now(),
+          date: todayStr,
+          mainCategory: isStudyApp ? 'Study' : 'Social Media',
+          subCategory: isStudyApp ? 'Online Class' : cleanName,
+          note: isStudyApp
+            ? `Auto-tracked Study App (${cleanName}) · Calibrated`
+            : 'Synced from Digital Wellbeing (Calibrated)',
+          minutes: target,
+          isStudy: isStudyApp,
+          autoTracked: true,
+          autoTrackType: isStudyApp ? 'study' : 'social',
+          sourceApp: cleanName
+        });
+      }
+
+      saveDB(true);
+      renderFocusModeAll();
+      renderAll();
+    }
+
+    function fmPromptEditAppUsage(id) {
+      const fm = ensureFocusModeObj();
+      const app = fm.apps.find(a => a.id === id);
+      if (!app) return;
+      openAsbDurationModal({
+        title: `Edit ${app.name} Usage`,
+        subtitle: 'Correct today’s synced time. Future Digital Wellbeing syncs will add smoothly on top of this value.',
+        initialMins: Number(app.usedMins || 0),
+        allowZero: true,
+        onSave: (parsed) => {
+          fmCalibrateAppUsage(app.name, parsed, false);
+          showAsbToast(`${app.name} updated to ${formatMinsHM(parsed)}. Future syncs will continue from here.`, 'success');
+        }
+      });
+    }
+
+    function editLogMinutes(id) {
+      const log = (db.logs || []).find(l => l.id === id);
+      if (!log) return;
+      const appLabel = log.sourceApp || log.subCategory || log.mainCategory;
+      const isTodayAuto = Boolean(log.autoTracked && log.date === getLocalISODate(new Date()));
+      openAsbDurationModal({
+        title: `Edit ${appLabel}`,
+        subtitle: isTodayAuto
+          ? 'Correct today’s synced duration. Future syncs from your phone or laptop extension will add on top of this value.'
+          : `Update duration for "${log.note}".`,
+        initialMins: Number(log.minutes || 0),
+        allowZero: isTodayAuto,
+        onSave: (parsed) => {
+          if (isTodayAuto) {
+            fmCalibrateAppUsage(log.sourceApp || log.subCategory, parsed, log.autoTrackType === 'study');
+            showAsbToast(`${appLabel} calibrated to ${formatMinsHM(parsed)}.`, 'success');
+          } else {
+            log.minutes = Math.max(1, parsed);
+            log.updatedAt = Date.now();
+            saveDB(true);
+            renderAll();
+            showAsbToast(`Updated log duration to ${formatMinsHM(log.minutes)}.`, 'success');
+          }
+        }
+      });
     }
 
     // --- Blocked Screen Actions ---
@@ -4420,7 +4845,7 @@
       const fm = ensureFocusModeObj();
       const app = fm.apps.find(a => a.id === id);
       if (!app) return;
-      const doIt = () => { app.usedMins = 0; saveDB(true); };
+      const doIt = () => { fmCalibrateAppUsage(app.name, 0, false); showAsbToast(`${app.name} usage reset to 0m.`, 'success'); };
       if (fm.strictLimitsLocked) fmOpenUnlockChallenge(`Reset ${app.name} Usage`, doIt);
       else doIt();
     }
@@ -4466,12 +4891,41 @@
     // --- Focus Vault ---
     function fmSelectVaultMins(mins, btnEl) {
       if (fmVault.running) return;
-      fmVault.selectedMins = mins;
-      fmVault.totalSeconds = mins * 60;
-      fmVault.remainingSeconds = mins * 60;
+      const safeMins = Math.max(1, Math.round(Number(mins) || 60));
+      fmVault.selectedMins = safeMins;
+      fmVault.totalSeconds = safeMins * 60;
+      fmVault.remainingSeconds = safeMins * 60;
       document.querySelectorAll('#fmVaultSetupBox .date-pill').forEach(b => b.classList.remove('active'));
       if (btnEl) btnEl.classList.add('active');
+      const hInp = document.getElementById('fmVaultCustomHours');
+      const mInp = document.getElementById('fmVaultCustomMins');
+      if (hInp) hInp.value = String(Math.floor(safeMins / 60));
+      if (mInp) mInp.value = String(safeMins % 60);
       renderFocusVaultUI();
+    }
+
+    function fmApplyCustomVaultDuration() {
+      if (fmVault.running) return;
+      const hrs = Math.max(0, Math.min(24, parseInt(document.getElementById('fmVaultCustomHours')?.value, 10) || 0));
+      const mins = Math.max(0, Math.min(59, parseInt(document.getElementById('fmVaultCustomMins')?.value, 10) || 0));
+      const totalMins = Math.max(1, hrs * 60 + mins);
+      fmVault.selectedMins = totalMins;
+      fmVault.totalSeconds = totalMins * 60;
+      fmVault.remainingSeconds = totalMins * 60;
+      document.querySelectorAll('#fmVaultSetupBox .date-pill').forEach(b => b.classList.remove('active'));
+      renderFocusVaultUI();
+    }
+
+    function fmToggleLockAllAppsDuringFocus(checked) {
+      const fm = ensureFocusModeObj();
+      fm.lockAllAppsDuringFocus = Boolean(checked);
+      saveDB(true);
+      showAsbToast(
+        fm.lockAllAppsDuringFocus
+          ? 'Full Focus Lock ON — all other apps will stay locked until Focus timer completes.'
+          : 'Full Focus Lock OFF — only checked distraction apps will be blocked.',
+        'success'
+      );
     }
 
     function fmStartVault() {
@@ -4587,9 +5041,11 @@
     function fmResetTodayUsage() {
       const fm = ensureFocusModeObj();
       const doIt = () => {
-        fm.apps.forEach(a => { a.usedMins = 0; });
-        fm.shortsWatched = 0;
+        fm.apps.forEach(a => { fmCalibrateAppUsage(a.name, 0, false); });
+        ensureFocusModeObj().shortsWatched = 0;
+        try { window.ASBAndroidNative && window.ASBAndroidNative.resetNativeShortsCount && window.ASBAndroidNative.resetNativeShortsCount(); } catch (e) {}
         saveDB(true);
+        renderFocusModeAll();
         showAsbToast("Today's screen time and Shorts count reset.", 'success');
       };
       if (fm.strictLimitsLocked) fmOpenUnlockChallenge("Reset Today's Screen Time", doIt);
@@ -4652,17 +5108,35 @@
 
       // Challenge Settings
       document.getElementById('fmSettingPuzzleCount').value = String(fm.puzzleCount || 2);
-      document.getElementById('fmSettingWaitSeconds').value = String(fm.waitSeconds || 45);
+      const waitVal = Number(fm.waitSeconds || 45);
+      const waitSel = document.getElementById('fmSettingWaitSeconds');
+      const customWaitRow = document.getElementById('fmCustomWaitRow');
+      if (['30', '45', '60', '180', '300', '600'].includes(String(waitVal))) {
+        waitSel.value = String(waitVal);
+        if (customWaitRow) customWaitRow.style.display = 'none';
+      } else {
+        waitSel.value = 'custom';
+        if (customWaitRow) customWaitRow.style.display = 'flex';
+        const cInp = document.getElementById('fmCustomWaitMins');
+        if (cInp) cInp.value = String(Math.max(1, Math.round(waitVal / 60)));
+      }
       document.getElementById('fmSettingShortsLimit').value = fm.shortsLimit;
       document.getElementById('fmToggleSoundBtn').className = `fm-switch ${fm.soundEnabled ? 'on' : ''}`;
 
       // Shorts Counter
-      const sPct = Math.min(100, Math.round((fm.shortsWatched / Math.max(1, fm.shortsLimit)) * 100));
+      const shortsLimOn = fm.shortsLimitEnabled !== false;
+      const sPct = shortsLimOn ? Math.min(100, Math.round((fm.shortsWatched / Math.max(1, fm.shortsLimit)) * 100)) : 0;
       document.getElementById('fmShortsCountBig').textContent = `${fm.shortsWatched} Shorts`;
-      document.getElementById('fmShortsStatusBadge').textContent = `${fm.shortsWatched} / ${fm.shortsLimit} Limit`;
+      const shortsBadge = document.getElementById('fmShortsStatusBadge');
+      shortsBadge.textContent = shortsLimOn ? `${fm.shortsWatched} / ${fm.shortsLimit} Limit` : `${fm.shortsWatched} · Limit OFF`;
+      shortsBadge.className = shortsLimOn ? 'badge badge-danger' : 'badge badge-date';
       document.getElementById('fmShortsEstTime').textContent = `~${Math.round(fm.shortsWatched * 0.85)} mins estimated scroll time`;
       document.getElementById('fmShortsBarFill').style.width = `${sPct}%`;
-      document.getElementById('fmShortsCapLabel').textContent = String(fm.shortsLimit);
+      document.getElementById('fmShortsCapLabel').textContent = shortsLimOn ? String(fm.shortsLimit) : `Off (${fm.shortsLimit})`;
+      const swLimOv = document.getElementById('fmToggleShortsLimitOverview');
+      if (swLimOv) swLimOv.className = `fm-switch ${shortsLimOn ? 'on' : ''}`;
+      const swLimMain = document.getElementById('fmToggleShortsLimitMain');
+      if (swLimMain) swLimMain.className = `fm-switch ${shortsLimOn ? 'on' : ''}`;
 
       // Overview Apps Snapshot
       document.getElementById('fmOverviewAppsList').innerHTML = fm.apps.slice(0, 4).map(a => {
@@ -4674,6 +5148,7 @@
               <span style="font-weight:700;">${escapeHtml(a.name)} ${blk ? '<span class="badge badge-danger">BLOCKED</span>' : ''}</span>
               <div style="display:flex; align-items:center; gap:6px;">
                 <span style="font-size:11px; font-weight:700; color:${blk ? '#f87171' : 'var(--muted)'};">${a.usedMins}m / ${a.limitMins}m</span>
+                <button type="button" class="btn btn-soft btn-xs" title="Edit synced time" onclick="fmPromptEditAppUsage('${a.id}')">✏️</button>
                 <button type="button" class="btn btn-soft btn-xs" onclick="fmLogAppUsage('${a.id}', 10)">+10m</button>
               </div>
             </div>
@@ -4699,6 +5174,7 @@
             <input type="range" class="fm-range" min="5" max="180" step="5" value="${a.limitMins}" ${fm.strictLimitsLocked ? 'disabled' : ''} oninput="fmUpdateAppLimit('${a.id}', this.value)" />
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
               <div class="btn-group">
+                <button type="button" class="btn btn-soft btn-xs" onclick="fmPromptEditAppUsage('${a.id}')">✏️ Edit</button>
                 <button type="button" class="btn btn-soft btn-xs" onclick="fmLogAppUsage('${a.id}', 5)">+5m</button>
                 <button type="button" class="btn btn-soft btn-xs" onclick="fmLogAppUsage('${a.id}', 15)">+15m</button>
                 <button type="button" class="btn btn-soft btn-xs" onclick="fmResetAppUsage('${a.id}')">Reset</button>
@@ -4743,7 +5219,13 @@
 
     function renderFocusVaultUI() {
       const fm = ensureFocusModeObj();
-      document.getElementById('fmVaultClock').textContent = formatClockMMSS(fmVault.remainingSeconds);
+      const vSec = Math.max(0, fmVault.remainingSeconds);
+      const vH = Math.floor(vSec / 3600);
+      const vM = Math.floor((vSec % 3600) / 60);
+      const vS = vSec % 60;
+      document.getElementById('fmVaultClock').textContent = vH > 0
+        ? `${vH}:${String(vM).padStart(2, '0')}:${String(vS).padStart(2, '0')}`
+        : formatClockMMSS(vSec);
       document.getElementById('fmVaultGoalLabel').textContent = fmVault.label;
       const circ = 2 * Math.PI * 86;
       const pct = fmVault.totalSeconds > 0 ? fmVault.remainingSeconds / fmVault.totalSeconds : 1;
@@ -4753,6 +5235,11 @@
         : 'Vault Unlocked — Ready';
 
       document.getElementById('fmVaultSetupBox').style.display = fmVault.running ? 'none' : 'flex';
+      const lockAllChk = document.getElementById('fmVaultLockAllAppsChk');
+      if (lockAllChk) {
+        lockAllChk.checked = Boolean(fm.lockAllAppsDuringFocus);
+        lockAllChk.disabled = Boolean(fmVault.running);
+      }
       document.getElementById('fmBtnStartVault').style.display = fmVault.running ? 'none' : 'inline-flex';
       document.getElementById('fmBtnStopVault').style.display = fmVault.running ? 'inline-flex' : 'none';
       document.getElementById('fmBtnPauseVault').style.display = (fmVault.running && fmVault.mode !== 'strict') ? 'inline-flex' : 'none';
@@ -4890,10 +5377,14 @@
       const list = document.getElementById('fmStudyAppsList');
       if (!list) return;
       const apps = Array.isArray(fm.studyApps) ? fm.studyApps : [];
+      if (apps.length === 0) {
+        list.innerHTML = '<span style="font-size:11px; color:var(--muted);">No auto-tracked study apps added yet. Add one above.</span>';
+        return;
+      }
       list.innerHTML = apps.map((name, i) => `
-        <span class="badge badge-sub" style="display:inline-flex; align-items:center; gap:6px; padding:5px 10px;">
-          ${escapeHtml(name)}
-          <button type="button" onclick="fmRemoveStudyApp(${i})" style="background:none; border:none; color:inherit; cursor:pointer; font-weight:800; padding:0 2px;">×</button>
+        <span class="badge badge-sub" style="display:inline-flex; align-items:center; gap:6px; padding:6px 10px;">
+          <span>${escapeHtml(name)}</span>
+          <button type="button" onclick="event.stopPropagation(); fmRemoveStudyApp(${i})" aria-label="Remove ${escapeHtml(name)}" style="background:rgba(255,255,255,0.12); border:none; color:inherit; cursor:pointer; font-weight:900; width:22px; height:22px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:13px; line-height:1;">×</button>
         </span>
       `).join('');
     }
@@ -4904,12 +5395,16 @@
       const val = inp.value.trim();
       if (!val) return showAsbToast('Enter a study app name first.', 'warn');
       const fm = ensureFocusModeObj();
+      fm.studyAppsCustomized = true;
       if (!Array.isArray(fm.studyApps)) fm.studyApps = [];
       if (!fm.studyApps.some(a => a.toLowerCase() === val.toLowerCase())) {
         fm.studyApps.push(val);
+        fm.updatedAt = Date.now();
         saveDB(true);
         fmRenderStudyApps();
         showAsbToast(`${val} added to auto-tracked Study Apps.`, 'success');
+      } else {
+        showAsbToast(`${val} is already in your Study Apps list.`, 'warn');
       }
       inp.value = '';
     }
@@ -4917,9 +5412,14 @@
     function fmRemoveStudyApp(idx) {
       const fm = ensureFocusModeObj();
       if (!Array.isArray(fm.studyApps)) return;
-      fm.studyApps.splice(idx, 1);
+      const index = Number(idx);
+      if (isNaN(index) || index < 0 || index >= fm.studyApps.length) return;
+      const removed = fm.studyApps.splice(index, 1)[0];
+      fm.studyAppsCustomized = true;
+      fm.updatedAt = Date.now();
       saveDB(true);
       fmRenderStudyApps();
+      showAsbToast(`Removed "${removed}" from Study Apps.`, 'success');
     }
 
     // Native Android / Windows Companion Bridge
@@ -4927,7 +5427,7 @@
       getStudyApps: () => ensureFocusModeObj().studyApps || [],
       pushStudyAppUsageFromAndroid: (appName, mins) => {
         const cleanName = String(appName || '').trim();
-        const nextMins = Math.max(0, Math.round(Number(mins) || 0));
+        const nextMins = fmApplySyncOffset(cleanName, mins);
         if (!cleanName || nextMins < 1) return false;
         const todayStr = getLocalISODate(new Date());
         if (!Array.isArray(db.logs)) db.logs = [];
@@ -4976,9 +5476,11 @@
         return Boolean(fm.strictLimitsLocked || (fmVault.running && fmVault.mode === 'strict'));
       },
       isAntiUninstallEnabled: () => Boolean(ensureFocusModeObj().antiUninstallEnabled),
+      isFullDeviceFocusLockActive: () => Boolean(fmVault.running && ensureFocusModeObj().lockAllAppsDuringFocus),
       isOvernightLockActive: () => fmIsOvernightLockNow(),
       isRelaxModeActive: () => fmIsRelaxActiveNow(),
       isShortsHudEnabled: () => Boolean(ensureFocusModeObj().shortsHudEnabled),
+      isShortsLimitEnabled: () => Boolean(ensureFocusModeObj().shortsLimitEnabled !== false),
       getShortsLimit: () => Number(ensureFocusModeObj().shortsLimit || 30),
       pushShortsFromAndroid: (count) => {
         const fm = ensureFocusModeObj();
@@ -4993,7 +5495,7 @@
         const fm = ensureFocusModeObj();
         const cleanName = String(appName || '').trim();
         const app = fm.apps.find(a => a.name.toLowerCase() === cleanName.toLowerCase());
-        const nextMins = Math.max(0, Math.round(Number(mins) || 0));
+        const nextMins = fmApplySyncOffset(cleanName, mins);
         let changed = false;
 
         if (app && Number(app.usedMins || 0) !== nextMins) {
@@ -5157,7 +5659,8 @@
           resetIdleTuck();
           return;
         }
-        if (subHeader) subHeader.classList.add('bar-collapsed');
+        // Only slide top sub-header up when scrolled down (keep visible at top so Pinned Tasks stay clear)
+        if (subHeader && (window.scrollY || 0) > 40) subHeader.classList.add('bar-collapsed');
         if (bottomNav) bottomNav.classList.add('bar-hidden');
       }
 
@@ -5176,16 +5679,16 @@
         const currentY = window.scrollY || 0;
         const delta = currentY - lastScrollY;
 
-        if (currentY <= 18) {
-          // At top: show top control bar, tuck bottom bar on idle
+        if (currentY <= 24) {
+          // At top: show both cleanly, tuck bottom bar on idle
           if (subHeader) subHeader.classList.remove('bar-collapsed');
           if (bottomNav) bottomNav.classList.remove('bar-hidden');
-        } else if (delta > 6) {
-          // Scrolling DOWN (swiping bottom -> top): show BOTTOM nav bar, tuck TOP control bar
+        } else if (delta > 8) {
+          // Scrolling DOWN: tuck top sub-header upward, show bottom nav cleanly at bottom
           if (subHeader) subHeader.classList.add('bar-collapsed');
           if (bottomNav) bottomNav.classList.remove('bar-hidden');
-        } else if (delta < -6) {
-          // Scrolling UP (swiping top -> bottom): show TOP control bar, tuck BOTTOM nav bar
+        } else if (delta < -8) {
+          // Scrolling UP: show top sub-header, tuck bottom nav cleanly downward
           if (subHeader) subHeader.classList.remove('bar-collapsed');
           if (bottomNav) bottomNav.classList.add('bar-hidden');
         }
@@ -5351,6 +5854,7 @@
       const reas = parseFloat(document.getElementById('mockAccReas').value) || 0;
       const eng = parseFloat(document.getElementById('mockAccEng').value) || 0;
       const ga = parseFloat(document.getElementById('mockAccGA').value) || 0;
+      const errorTag = document.getElementById('mockErrorTag')?.value || '';
       const weak = document.getElementById('mockWeakInput').value.trim();
 
       if (!name || isNaN(score)) return showAsbToast('Enter mock test name and score.', 'warn');
@@ -5358,9 +5862,9 @@
       db.mockTests.unshift({
         id: Date.now(), updatedAt: Date.now(), date: activeDate,
         name, score, maxMarks, accuracy, percentile,
-        sections: { quant, reas, eng, ga }, weak
+        sections: { quant, reas, eng, ga }, errorTag, weak
       });
-      ['mockNameInput','mockScoreInput','mockAccInput','mockPctInput','mockAccQuant','mockAccReas','mockAccEng','mockAccGA','mockWeakInput']
+      ['mockNameInput','mockScoreInput','mockAccInput','mockPctInput','mockAccQuant','mockAccReas','mockAccEng','mockAccGA','mockWeakInput','mockErrorTag']
         .forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
       saveDB(true);
       renderMockTests();
@@ -5401,10 +5905,38 @@
               <span>${escapeHtml(m.date)}</span>
               <span>· Acc: ${m.accuracy}%</span>
               ${m.percentile ? `<span>· %ile: ${m.percentile}%</span>` : ''}
+              ${m.errorTag ? `<span class="badge badge-danger" style="font-size:10px; padding:2px 7px;">${escapeHtml(m.errorTag)}</span>` : ''}
               ${m.weak ? `<span style="color:var(--warning);">· Fix: ${escapeHtml(m.weak)}</span>` : ''}
             </div>
           </div>
         `).join('') : '<div style="text-align:center; color:var(--muted); font-size:12px; padding:14px;">No mock tests logged yet.</div>';
+      }
+
+      // Auto-aggregate Top Recurring Mistake Patterns for rapid pre-exam review
+      const patBox = document.getElementById('mockWeakPatternsBox');
+      if (patBox) {
+        const tagCounts = {};
+        const topicCounts = {};
+        mocks.slice(0, 20).forEach(m => {
+          if (m.errorTag) tagCounts[m.errorTag] = (tagCounts[m.errorTag] || 0) + 1;
+          if (m.weak) {
+            m.weak.split(/[,;]+/).map(s => s.trim()).filter(Boolean).forEach(t => {
+              const key = t.toLowerCase();
+              if (!topicCounts[key]) topicCounts[key] = { label: t, count: 0 };
+              topicCounts[key].count += 1;
+            });
+          }
+        });
+        const topTags = Object.entries(tagCounts).sort((a, b) => b[1] - a[1]).slice(0, 3);
+        const topTopics = Object.values(topicCounts).sort((a, b) => b.count - a.count).slice(0, 4);
+        if (topTags.length || topTopics.length) {
+          patBox.style.display = 'block';
+          const tagHtml = topTags.map(([t, c]) => `<span class="badge badge-danger" style="font-size:10px;">${escapeHtml(t)} ×${c}</span>`).join(' ');
+          const topicHtml = topTopics.map(o => `<span class="badge badge-date" style="font-size:10px;">${escapeHtml(o.label)}${o.count > 1 ? ' ×' + o.count : ''}</span>`).join(' ');
+          patBox.innerHTML = `<div style="font-weight:700; color:var(--text); margin-bottom:5px;">📌 Error Notebook — Recurring Mistakes to Review</div><div style="display:flex; flex-wrap:wrap; gap:5px;">${tagHtml} ${topicHtml}</div>`;
+        } else {
+          patBox.style.display = 'none';
+        }
       }
 
       const canvas = document.getElementById('mockTrendChart');
@@ -5642,9 +6174,13 @@
         return { cls: 'lvl-1', s, soc };
       };
 
-      // Compute full-history current & best positive study streak
+      const minStreakMins = getStreakMinMins();
+      const minBtn = document.getElementById('hmStreakMinBtn');
+      if (minBtn) minBtn.textContent = `Min: ${formatStreakMinsLabel(minStreakMins)} ✏️`;
+
+      // Compute full-history current & best positive study streak (requires >= minStreakMins AND study >= distraction)
       const allPositiveDates = Object.keys(studyByDate)
-        .filter(k => (studyByDate[k] || 0) > 0 && (studyByDate[k] || 0) >= (socialByDate[k] || 0))
+        .filter(k => (studyByDate[k] || 0) >= minStreakMins && (studyByDate[k] || 0) >= (socialByDate[k] || 0))
         .sort();
       let bestStreak = 0, runStreak = 0, prevMs = null;
       allPositiveDates.forEach(iso => {
@@ -5660,7 +6196,7 @@
         const iso = getLocalISODate(todayCursor);
         const s = studyByDate[iso] || 0;
         const soc = socialByDate[iso] || 0;
-        if (s > 0 && s >= soc) curStreak++;
+        if (s >= minStreakMins && s >= soc) curStreak++;
         else if (i > 0) break;
         todayCursor.setDate(todayCursor.getDate() - 1);
       }
@@ -5670,7 +6206,7 @@
       const periodLabelEl = document.getElementById('hmPeriodLabel');
 
       const topStreakTxt = document.getElementById('topBarStreakText');
-      if (topStreakTxt) topStreakTxt.textContent = `Day ${Math.max(1, curStreak)} Streak`;
+      if (topStreakTxt) topStreakTxt.textContent = `Day ${curStreak} Streak`;
 
       let activeInView = 0;
       if (hmViewMode === 'challenge31') {
@@ -5736,6 +6272,32 @@
       if (sAct) sAct.textContent = `${activeInView} Days`;
       if (sCur) sCur.textContent = `${curStreak} ${curStreak === 1 ? 'Day' : 'Days'}`;
       if (sBest) sBest.textContent = `${bestStreak} ${bestStreak === 1 ? 'Day' : 'Days'}`;
+
+      // Next Streak Milestone Progress Bar (7 -> 15 -> 30 -> 60 -> 100 -> 365 days)
+      const milestones = [7, 15, 30, 60, 100, 180, 365];
+      const nextTarget = milestones.find(m => m > curStreak) || 365;
+      const mPct = Math.min(100, Math.round((curStreak / nextTarget) * 100));
+      const daysLeft = Math.max(0, nextTarget - curStreak);
+      const mLabel = document.getElementById('hmMilestoneLabel');
+      const mPctEl = document.getElementById('hmMilestonePct');
+      const mFill = document.getElementById('hmMilestoneFill');
+      if (mLabel) {
+        mLabel.textContent = curStreak === 0
+          ? `🔥 Log study today to start your 7-Day Streak`
+          : `🔥 ${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} to ${nextTarget}-Day Milestone`;
+      }
+      if (mPctEl) mPctEl.textContent = `${curStreak}/${nextTarget}d (${mPct}%)`;
+      if (mFill) mFill.style.width = `${mPct}%`;
+
+      // Live Selected Day Quick Snapshot Pill
+      const selPill = document.getElementById('hmSelectedDayPill');
+      if (selPill) {
+        const selStudy = (db.logs || []).filter(l => l.date === activeDate && l.isStudy).reduce((a, b) => a + Number(b.minutes || 0), 0);
+        const selDist = (db.logs || []).filter(l => l.date === activeDate && l.mainCategory === 'Social Media').reduce((a, b) => a + Number(b.minutes || 0), 0);
+        const selTot = selStudy + selDist;
+        const selRatio = selTot > 0 ? Math.round((selStudy / selTot) * 100) : (selStudy > 0 ? 100 : 0);
+        selPill.innerHTML = `<span>📅 <strong style="color:var(--text);">${escapeHtml(activeDate)}</strong> · Study <strong style="color:var(--success);">${formatMinsHM(selStudy)}</strong>${selDist > 0 ? ` · Distraction <strong style="color:var(--danger);">${formatMinsHM(selDist)}</strong>` : ''}</span><span style="font-weight:800; color:${selRatio >= 65 ? 'var(--success)' : selTot === 0 ? 'var(--muted)' : 'var(--warning)'};">${selTot > 0 ? selRatio + '% Focus Ratio' : 'Tap any day'}</span>`;
+      }
     }
 
 
@@ -5956,5 +6518,30 @@
       document.getElementById('smSummaryText').innerHTML = `Score: <strong>${smState.score} / ${smState.attempted}</strong> (${acc}% accuracy) · Best Streak: <strong>${smState.bestStreak}</strong> · Avg Speed: <strong>${avgSec}s / Q</strong>`;
     }
   </script>
+
+  <!-- IN-APP DURATION EDITOR MODAL (WORKS ON ANDROID WEBVIEW, CANVAS, & DESKTOP) -->
+  <div id="asbDurationModal" class="fm-modal-backdrop" style="z-index:9999;" onclick="if(event.target===this) closeAsbDurationModal()">
+    <div class="fm-modal-card" style="max-width:360px; width:92%; display:flex; flex-direction:column; gap:14px;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 id="asbDurModalTitle" style="margin:0; font-size:16px; font-weight:800;">Edit Duration</h3>
+        <button type="button" class="del-btn" onclick="closeAsbDurationModal()" aria-label="Close">✕</button>
+      </div>
+      <p id="asbDurModalSubtitle" style="margin:0; font-size:12px; color:var(--muted); line-height:1.45;"></p>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+        <div>
+          <label style="font-size:11px; font-weight:700; color:var(--muted); display:block; margin-bottom:5px;">Hours</label>
+          <input type="number" id="asbDurHoursInput" min="0" max="24" value="2" style="width:100%; font-size:18px; font-weight:800; text-align:center; padding:10px;" />
+        </div>
+        <div>
+          <label style="font-size:11px; font-weight:700; color:var(--muted); display:block; margin-bottom:5px;">Minutes</label>
+          <input type="number" id="asbDurMinsInput" min="0" max="59" value="0" style="width:100%; font-size:18px; font-weight:800; text-align:center; padding:10px;" />
+        </div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
+        <button type="button" class="btn btn-soft" onclick="closeAsbDurationModal()">Cancel</button>
+        <button type="button" class="btn btn-primary" onclick="saveAsbDurationModal()">Save</button>
+      </div>
+    </div>
+  </div>
 </body>
 </html>

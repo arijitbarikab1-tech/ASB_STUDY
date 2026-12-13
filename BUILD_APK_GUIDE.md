@@ -1,17 +1,15 @@
-# Attempt to Score Boost — Android APK Build Guide
+# ASB Focus (Attempt to Score Boost) — Android Build & Galaxy Store Release Guide
 
-This package is pre-configured with Gradle 8.7, Android Gradle Plugin 8.5.2, Kotlin 1.9.24, JDK 17, and all required Android resources so it builds cleanly on **GitHub Actions** or **Android Studio** without manual fixes.
+This project is configured with **Gradle 8.7, AGP 8.5.2, Kotlin 1.9.24, JDK 17, Android 15 (compileSdk/targetSdk 35), 16KB page-size packaging compliance**, and automatic **Signed Release APK + AAB** builds on GitHub Actions.
 
-## Option 1: Build `.apk` Directly on GitHub (Recommended — No Android Studio Needed)
-1. Unzip this file on your laptop.
-2. Create a new repository on **GitHub** and upload all extracted files and folders (make sure the `.github` folder is included; using GitHub Desktop or `git push` preserves `.github` automatically).
-3. Open the **Actions** tab in your GitHub repository.
-4. Click **Build ASB Study Tracker APK** -> **Run workflow**.
-5. Wait ~3 minutes, open the finished run, and download **`ASB-Study-Tracker-APK`** (`app-debug.apk`) under **Artifacts**.
-6. Transfer `app-debug.apk` to your Android phone and install it.
+## 1. Signed Release Build for Samsung Galaxy Store (Recommended)
+1. Follow `GALAXY_STORE_LISTING_KIT.md` (Section 4) to generate your one-time `asb-release-key.jks` keystore and add the 4 GitHub Secrets (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`).
+2. Push all extracted files (including `.github/`, `docs/`, and `store_assets/`) to GitHub.
+3. Open **Actions → Build ASB Study Tracker APK → Run workflow**.
+4. Download **`ASB-Study-Tracker-Release-APK`** (`app-release.apk`) and upload it directly to Samsung Galaxy Store Seller Portal (`https://seller.samsungapps.com/`).
 
-## Option 2: Build Locally in Android Studio
-1. Unzip this folder and open it in **Android Studio**.
-2. Android Studio reads `gradle/wrapper/gradle-wrapper.properties` (Gradle 8.7) and syncs automatically.
-3. Click **Build -> Build Bundle(s) / APK(s) -> Build APK(s)**.
-4. Find your APK at `app/build/outputs/apk/debug/app-debug.apk`.
+## 2. Quick Personal Debug Build (No Signing Secrets Needed)
+If you run the GitHub Actions workflow before adding signing secrets, it automatically builds **`ASB-Study-Tracker-Debug-APK`** (`app-debug.apk`) for direct testing on your phone.
+
+## 3. Free Privacy Policy URL
+Enable **GitHub Pages** (`Settings → Pages → Branch: main → Folder: /docs`) after replacing `[Your Support Email]` in `docs/privacy-policy.html`.

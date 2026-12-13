@@ -5,14 +5,26 @@ plugins {
 
 android {
     namespace = "com.asb.studytracker"
-    compileSdk = 34
+    compileSdk = 35
 
     defaultConfig {
         applicationId = "com.asb.studytracker"
         minSdk = 24
-        targetSdk = 34
-        versionCode = 2
-        versionName = "1.1.0"
+        targetSdk = 35
+        versionCode = 3
+        versionName = "2.4.0"
+    }
+
+    signingConfigs {
+        create("release") {
+            val ksPath = System.getenv("ASB_KEYSTORE_PATH")
+            if (!ksPath.isNullOrBlank() && file(ksPath).exists()) {
+                storeFile = file(ksPath)
+                storePassword = System.getenv("ASB_KEYSTORE_PASSWORD") ?: ""
+                keyAlias = System.getenv("ASB_KEY_ALIAS") ?: ""
+                keyPassword = System.getenv("ASB_KEY_PASSWORD") ?: ""
+            }
+        }
     }
 
     buildTypes {
@@ -22,6 +34,16 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            val ksPath = System.getenv("ASB_KEYSTORE_PATH")
+            if (!ksPath.isNullOrBlank() && file(ksPath).exists()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
+    }
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging = false
         }
     }
 
