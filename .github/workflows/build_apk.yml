@@ -26,12 +26,65 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Build Debug APK
-        run: gradle assembleDebug --no-daemon --stacktrace
+      - name: Check Release Signing Secrets
+        id: signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > "${{ runner.temp }}/asb-release-key.jks"
+            echo "has_release_key=true" >> "$GITHUB_OUTPUT"
+            echo "keystore_path=${{ runner.temp }}/asb-release-key.jks" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_release_key=false" >> "$GITHUB_OUTPUT"
+          fi
 
-      - name: Upload APK Artifact
+      - name: Build Signed Release APK & AAB (Galaxy Store Ready)
+        if: steps.signing.outputs.has_release_key == 'true'
+        env:
+          ASB_KEYSTORE_PATH: ${{ steps.signing.outputs.keystore_path }}
+          ASB_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          ASB_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          ASB_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: gradle assembleRelease bundleRelease --no-daemon --stacktrace
+
+      - name: Upload Signed Release APK
+        if: steps.signing.outputs.has_release_key == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: ASB-Study-Tracker-APK
+          name: ASB-Study-Tracker-Release-APK
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+
+      - name: Upload Signed Release AAB
+        if: steps.signing.outputs.has_release_key == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ASB-Study-Tracker-Release-AAB
+          path: app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+
+      - name: Build Debug APK (Fallback when signing secrets not set)
+        if: steps.signing.outputs.has_release_key != 'true'
+        run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: Upload Debug APK
+        if: steps.signing.outputs.has_release_key != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ASB-Study-Tracker-Debug-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+      - name: Build Summary
+        run: |
+          if [ "${{ steps.signing.outputs.has_release_key }}" = "true" ]; then
+            echo "## Signed Release Build Complete" >> "$GITHUB_STEP_SUMMARY"
+            echo "Upload \`app-release.apk\` (or \`app-release.aab\`) directly to Samsung Galaxy Store Seller Portal." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "## Debug APK Build Complete" >> "$GITHUB_STEP_SUMMARY"
+            echo "To generate a Galaxy Store signed release APK, add GitHub Secrets \`KEYSTORE_BASE64\`, \`KEYSTORE_PASSWORD\`, \`KEY_ALIAS\`, and \`KEY_PASSWORD\` (see \`GALAXY_STORE_LISTING_KIT.md\`)." >> "$GITHUB_STEP_SUMMARY"
+          fi
