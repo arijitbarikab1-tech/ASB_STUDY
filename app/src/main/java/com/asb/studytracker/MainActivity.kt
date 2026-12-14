@@ -686,7 +686,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun pullRulesFromWebApp() {
-        val js = "(function(){ if(!window.ASBFocusBridge) return ''; return JSON.stringify({ blocked: window.ASBFocusBridge.getBlockedApps(), antiUninstall: window.ASBFocusBridge.isAntiUninstallEnabled(), overnight: window.ASBFocusBridge.isOvernightLockActive(), shortsHudEnabled: window.ASBFocusBridge.isShortsHudEnabled(), shortsLimitEnabled: window.ASBFocusBridge.isShortsLimitEnabled(), shortsLimit: window.ASBFocusBridge.getShortsLimit(), fullFocusLock: window.ASBFocusBridge.isFullDeviceFocusLockActive(), studyApps: window.ASBFocusBridge.getStudyApps() }); })();"
+        val js = "(function(){ if(!window.ASBFocusBridge) return ''; return JSON.stringify({ blocked: window.ASBFocusBridge.getBlockedApps(), antiUninstall: window.ASBFocusBridge.isAntiUninstallEnabled(), overnight: window.ASBFocusBridge.isOvernightLockActive(), shortsHudEnabled: window.ASBFocusBridge.isShortsHudEnabled(), shortsLimitEnabled: window.ASBFocusBridge.isShortsLimitEnabled(), shortsLimit: window.ASBFocusBridge.getShortsLimit(), laptopShorts: window.ASBFocusBridge.getLaptopShortsCount ? window.ASBFocusBridge.getLaptopShortsCount() : 0, fullFocusLock: window.ASBFocusBridge.isFullDeviceFocusLockActive(), studyApps: window.ASBFocusBridge.getStudyApps() }); })();"
         runOnUiThread {
             webView.evaluateJavascript(js) { raw ->
                 if (raw.isNullOrBlank() || raw == "null" || raw == "\"\"") return@evaluateJavascript

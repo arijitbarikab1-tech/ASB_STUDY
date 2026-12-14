@@ -52,6 +52,9 @@ class FocusBlockerService : AccessibilityService() {
         "com.google.android.youtube",
         "com.instagram.android",
         "com.facebook.katana",
+        "com.facebook.lite",
+        "com.instagram.lite",
+        "com.microsoft.emmx",
         "com.android.chrome"
     )
 
@@ -107,59 +110,85 @@ class FocusBlockerService : AccessibilityService() {
         val queue = ArrayDeque<Pair<AccessibilityNodeInfo, Int>>()
         queue.add(root to 0)
         var visited = 0
+        var hasShortsPlayerUi = false
+        var hasHomeOrNormalUi = false
 
-        while (queue.isNotEmpty() && visited < 160) {
+        while (queue.isNotEmpty() && visited < 190) {
             val (node, depth) = queue.removeFirst()
             visited++
 
+            val visible = node.isVisibleToUser
             val resId = node.viewIdResourceName?.lowercase(Locale.US) ?: ""
             val txt = node.text?.toString()?.lowercase(Locale.US) ?: ""
             val desc = node.contentDescription?.toString()?.lowercase(Locale.US) ?: ""
 
-            when (pkg) {
-                "com.google.android.youtube" -> {
-                    if (resId.contains("reel_recycler") ||
-                        resId.contains("reel_watch_fragment") ||
-                        resId.contains("reel_player_page") ||
-                        resId.contains("shorts_player") ||
-                        resId.contains("reel_progress_bar") ||
-                        resId.contains("reel_dyn_remix") ||
-                        resId.contains("reel_dyn_share") ||
-                        resId.contains("reel_dyn_like") ||
-                        resId.contains("reel_dyn_comment") ||
-                        resId.contains("reel_player") ||
-                        resId.contains("reel_pivot_button") ||
-                        resId.contains("reel_channel_bar") ||
-                        resId.contains("reel_time_bar")
-                    ) {
-                        return true
+            if (visible) {
+                when (pkg) {
+                    "com.google.android.youtube" -> {
+                        // Home feed, Search, Subscriptions, and normal horizontal video watch page markers
+                        if (resId.contains("youtube_logo") ||
+                            resId.contains("topbar_logo") ||
+                            resId.contains("feed_filter_bar") ||
+                            resId.contains("chip_bar") ||
+                            resId.contains("watch_while_time_bar") ||
+                            resId.contains("inline_player") ||
+                            resId.contains("browse_header") ||
+                            resId.contains("search_edit_text") ||
+                            resId.contains("search_typeahead")
+                        ) {
+                            hasHomeOrNormalUi = true
+                        }
+                        // Strict full-screen Shorts player markers ONLY (never reel_recycler Home shelf)
+                        if (resId.contains("reel_watch_fragment") ||
+                            resId.contains("reel_player_page") ||
+                            resId.contains("shorts_player") ||
+                            resId.contains("reel_progress_bar") ||
+                            resId.contains("reel_dyn_remix") ||
+                            resId.contains("reel_dyn_share") ||
+                            resId.contains("reel_dyn_like") ||
+                            resId.contains("reel_dyn_comment") ||
+                            resId.contains("reel_pivot_button") ||
+                            resId.contains("reel_time_bar")
+                        ) {
+                            hasShortsPlayerUi = true
+                        }
                     }
-                }
-                "com.instagram.android" -> {
-                    if (resId.contains("clips_viewer_view_pager") ||
-                        resId.contains("clips_video_container") ||
-                        resId.contains("clips_author_info") ||
-                        resId.contains("clips_media_component")
-                    ) {
-                        return true
+                    "com.instagram.android", "com.instagram.lite" -> {
+                        if (resId.contains("title_logo") ||
+                            resId.contains("action_bar_inbox_button") ||
+                            (resId.contains("feed_tab") && node.isSelected)
+                        ) {
+                            hasHomeOrNormalUi = true
+                        }
+                        if (resId.contains("clips_viewer_view_pager") ||
+                            resId.contains("clips_video_container") ||
+                            resId.contains("clips_author_info") ||
+                            resId.contains("clips_media_component")
+                        ) {
+                            hasShortsPlayerUi = true
+                        }
                     }
-                }
-                "com.facebook.katana" -> {
-                    if (resId.contains("reels_viewer") ||
-                        resId.contains("fb_shorts") ||
-                        resId.contains("reel_player") ||
-                        desc.contains("reels player")
-                    ) {
-                        return true
+                    "com.facebook.katana", "com.facebook.lite" -> {
+                        if (resId.contains("fb_shorts_tray") || resId.contains("reels_tray")) {
+                            hasHomeOrNormalUi = true
+                        }
+                        if (resId.contains("reels_viewer") ||
+                            resId.contains("fb_shorts_viewer") ||
+                            resId.contains("reel_player") ||
+                            desc.contains("reels player")
+                        ) {
+                            hasShortsPlayerUi = true
+                        }
                     }
-                }
-                "com.android.chrome" -> {
-                    if (resId.contains("url_bar") && (
-                        txt.contains("youtube.com/shorts") ||
-                        txt.contains("instagram.com/reels") ||
-                        txt.contains("facebook.com/reel")
-                    )) {
-                        return true
+                    "com.android.chrome", "com.microsoft.emmx" -> {
+                        if (resId.contains("url_bar") && (
+                            txt.contains("youtube.com/shorts") ||
+                            txt.contains("instagram.com/reels") ||
+                            txt.contains("instagram.com/reel/") ||
+                            txt.contains("facebook.com/reel")
+                        )) {
+                            return true
+                        }
                     }
                 }
             }
@@ -172,7 +201,7 @@ class FocusBlockerService : AccessibilityService() {
                 }
             }
         }
-        return false
+        return hasShortsPlayerUi && !hasHomeOrNormalUi
     }
 
     private fun isNoiseToken(text: String): Boolean {
@@ -209,7 +238,7 @@ class FocusBlockerService : AccessibilityService() {
             val rawDesc = node.contentDescription?.toString()?.trim() ?: ""
 
             when (pkg) {
-                "com.android.chrome" -> {
+                "com.android.chrome", "com.microsoft.emmx" -> {
                     if (resId.contains("url_bar") && rawText.isNotEmpty()) {
                         return rawText.lowercase(Locale.US)
                     }
@@ -231,7 +260,7 @@ class FocusBlockerService : AccessibilityService() {
                         primaryTokens.add(rawText.lowercase(Locale.US))
                     }
                 }
-                "com.instagram.android" -> {
+                "com.instagram.android", "com.instagram.lite" -> {
                     val isIdentityView = resId.contains("clips_author") ||
                         resId.contains("clips_caption") ||
                         resId.contains("clips_video_title") ||
@@ -247,7 +276,7 @@ class FocusBlockerService : AccessibilityService() {
                         fallbackTokens.add(rawText.lowercase(Locale.US).take(60))
                     }
                 }
-                "com.facebook.katana" -> {
+                "com.facebook.katana", "com.facebook.lite" -> {
                     if (rawText.length in 6..90 && !isNoiseToken(rawText)) {
                         fallbackTokens.add(rawText.lowercase(Locale.US).take(60))
                     }
@@ -288,6 +317,7 @@ class FocusBlockerService : AccessibilityService() {
         val hudEnabled = rulesJson?.optBoolean("shortsHudEnabled", true) ?: true
         val shortsLimitEnabled = rulesJson?.optBoolean("shortsLimitEnabled", true) ?: true
         val shortsLimit = rulesJson?.optInt("shortsLimit", 30) ?: 30
+        val laptopShorts = rulesJson?.optInt("laptopShorts", 0) ?: 0
 
         // 1. Check if the user is inside a Shorts / Reels vertical feed
         if (shortVideoPackages.contains(pkg)) {
@@ -356,8 +386,9 @@ class FocusBlockerService : AccessibilityService() {
                 }
                 wasInShortsFeed = true
 
-                // If Shorts daily limit is ON and reached, block ONLY Shorts (press Back) so normal YouTube stays open!
-                if (shortsLimitEnabled && shortsLimit > 0 && count > shortsLimit) {
+                val combinedCount = count + laptopShorts
+                // If Shorts daily limit is ON and reached (Mobile + Laptop combined), block ONLY Shorts so normal YouTube stays open!
+                if (shortsLimitEnabled && shortsLimit > 0 && combinedCount > shortsLimit) {
                     if (now - lastShortsBackBlockTime > 1500L) {
                         lastShortsBackBlockTime = now
                         hideTransparentShortsWatermark()
@@ -374,7 +405,7 @@ class FocusBlockerService : AccessibilityService() {
                 }
 
                 if (hudEnabled) {
-                    showTransparentCenterWatermark(count, shortsLimit, shortsLimitEnabled)
+                    showTransparentCenterWatermark(combinedCount, shortsLimit, shortsLimitEnabled)
                 } else {
                     hideTransparentShortsWatermark()
                 }

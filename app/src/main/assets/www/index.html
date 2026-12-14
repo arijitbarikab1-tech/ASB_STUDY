@@ -1077,6 +1077,34 @@
       white-space: nowrap;
     }
 
+    .fm-container { position: relative; overflow-x: hidden; }
+    @keyframes fmSlideInRight {
+      0% { opacity: 0.35; transform: translateX(42%) scale(0.98); }
+      100% { opacity: 1; transform: translateX(0) scale(1); }
+    }
+    @keyframes fmSlideInLeft {
+      0% { opacity: 0.35; transform: translateX(-42%) scale(0.98); }
+      100% { opacity: 1; transform: translateX(0) scale(1); }
+    }
+    @keyframes fmSlideOutLeft {
+      0% { opacity: 1; transform: translateX(0) scale(1); }
+      100% { opacity: 0; transform: translateX(-36%) scale(0.97); }
+    }
+    @keyframes fmSlideOutRight {
+      0% { opacity: 1; transform: translateX(0) scale(1); }
+      100% { opacity: 0; transform: translateX(36%) scale(0.97); }
+    }
+    .fm-tab-panel { will-change: transform, opacity; }
+    .fm-tab-panel.fm-anim-right { animation: fmSlideInRight 0.30s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .fm-tab-panel.fm-anim-left { animation: fmSlideInLeft 0.30s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .fm-tab-panel.fm-out-left {
+      position: absolute; top: 0; left: 0; right: 0; pointer-events: none; z-index: 1;
+      animation: fmSlideOutLeft 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .fm-tab-panel.fm-out-right {
+      position: absolute; top: 0; left: 0; right: 0; pointer-events: none; z-index: 1;
+      animation: fmSlideOutRight 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
     .fm-tab-btn.active {
       background: var(--accent);
       color: #ffffff;
@@ -1536,6 +1564,10 @@
             <strong id="drawerScreenTimeVal" style="color:var(--accent-text);">2h 25m</strong>
           </div>
           <button class="btn btn-soft" onclick="toggleDrawer(false); openFocusModeApp();">🔒 Open Focus Mode</button>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:4px; padding-top:8px; border-top:1px solid var(--border);">
+            <span style="font-size:12px; font-weight:700;">🎯 Daily Study Target (Hours)</span>
+            <input type="number" id="dailyGoalInput" min="1" max="18" value="8" onchange="updateDailyGoal(this.value)" style="width:68px; text-align:center; font-weight:700; padding:5px 6px;" />
+          </div>
         </div>
 
         <div class="drawer-section">
@@ -1604,10 +1636,6 @@
                 <button type="button" id="btnUiScaleUp" onclick="adjustAppUiScale(0.05)" title="Make text & UI larger" aria-label="Increase UI size" style="width:26px; height:26px; border-radius:50%; border:1px solid var(--border); background:var(--bg-elevated); color:var(--text); font-size:15px; font-weight:800; line-height:1; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;">+</button>
               </div>
             </div>
-          </div>
-          <div style="margin-top:4px;">
-            <label>Daily Study Target (Hours)</label>
-            <input type="number" id="dailyGoalInput" min="1" max="18" value="8" onchange="updateDailyGoal(this.value)" />
           </div>
         </div>
 
@@ -2105,11 +2133,11 @@
             <div class="fm-shorts-box">
               <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
                 <div>
-                  <div style="font-size:11px; color:var(--muted); font-weight:600;">Short-Form Videos Watched Today</div>
+                  <div id="fmShortsDateLabel" style="font-size:11px; color:var(--muted); font-weight:600;">Short-Form Videos Watched Today</div>
                   <div style="font-size:26px; font-weight:800; line-height:1.2;" id="fmShortsCountBig">12 Shorts</div>
                   <div style="font-size:11px; color:var(--warning); font-weight:600;" id="fmShortsEstTime">~10 mins estimated scroll time</div>
                 </div>
-                <div class="btn-group" style="flex-direction:column;">
+                <div id="fmShortsAddBtns" class="btn-group" style="flex-direction:column;">
                   <button type="button" class="btn btn-danger btn-xs" style="padding:7px 12px; font-size:11px;" onclick="fmAddShorts(1)">+1 Short</button>
                   <button type="button" class="btn btn-warning btn-xs" style="padding:7px 12px; font-size:11px;" onclick="fmAddShorts(5)">+5 Shorts</button>
                 </div>
@@ -2117,9 +2145,15 @@
               <div class="progress-track" style="height:8px;">
                 <div id="fmShortsBarFill" class="progress-fill" style="width:60%; background:#ef4444;"></div>
               </div>
-              <div style="display:flex; justify-content:space-between; align-items:center; font-size:11px; color:var(--muted);">
-                <span>Daily Cap: <strong id="fmShortsCapLabel" style="color:var(--text);">20</strong></span>
-                <button type="button" class="btn btn-soft btn-xs" onclick="fmResetShorts()">Reset Count</button>
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; font-size:11px; color:var(--muted);">
+                <span>Daily Cap: <strong id="fmShortsCapLabel" style="color:var(--text);">20</strong> · Auto-resets daily</span>
+                <button type="button" class="btn btn-soft btn-xs" onclick="fmToggleInlineShortsCap()">Edit Cap</button>
+              </div>
+              <div id="fmInlineShortsCapRow" style="display:none; align-items:center; gap:6px; background:var(--card-solid); padding:8px 10px; border-radius:12px;">
+                <span style="font-size:11px; font-weight:600; color:var(--muted);">Set Cap:</span>
+                <input type="number" id="fmInlineShortsCapInput" min="1" max="500" value="30" style="width:76px; padding:5px 8px; font-size:12px; font-weight:700; text-align:center;" />
+                <button type="button" class="btn btn-primary btn-xs" onclick="fmApplyInlineShortsCap()">Save</button>
+                <button type="button" class="btn btn-soft btn-xs" onclick="fmToggleInlineShortsCap(false)">Cancel</button>
               </div>
               <div style="display:flex; justify-content:space-between; align-items:center; background:var(--card-solid); padding:8px 10px; border-radius:12px; font-size:11px;">
                 <span style="font-weight:600;">Daily Shorts / Reels Limit Block (Auto-Exit at Cap)</span>
@@ -2347,6 +2381,7 @@
           <!-- Challenge & Limit Settings -->
           <div class="card" style="display:flex; flex-direction:column; gap:13px;">
             <div class="card-title" style="margin-bottom:0;"><span>🧠 Unlock Challenge &amp; Focus Settings</span></div>
+
 
             <div class="fm-grid-equal">
               <div>
@@ -2961,7 +2996,7 @@
         },
         streakDays: 5,
         urgesResisted: 4,
-        shortsWatched: 12,
+        shortsWatched: 0,
         shortsLimit: 20,
         shortsLimitEnabled: true,
         shortsHudEnabled: true,
@@ -3117,8 +3152,29 @@
         fm.studyApps = [...def.studyApps];
       }
       if (fm.lockAllAppsDuringFocus === undefined) fm.lockAllAppsDuringFocus = false;
-      if (!fm.syncOffsets || typeof fm.syncOffsets !== 'object') fm.syncOffsets = {};
       if (fm.shortsLimitEnabled === undefined) fm.shortsLimitEnabled = true;
+      if (!fm.syncOffsets || typeof fm.syncOffsets !== 'object') fm.syncOffsets = {};
+      if (!fm.shortsHistory || typeof fm.shortsHistory !== 'object') fm.shortsHistory = {};
+      const _todayStr = getLocalISODate(new Date());
+      if (fm.shortsDate && fm.shortsDate !== _todayStr) {
+        const prevTot = Math.max(0, Number(fm.shortsWatched || 0));
+        const prevLap = Math.max(0, Number(fm.laptopShortsToday || 0));
+        const prevMob = Math.max(0, Number(fm.mobileShortsToday ?? Math.max(0, prevTot - prevLap)));
+        if (prevTot > 0 || prevMob > 0 || prevLap > 0) {
+          const ex = fm.shortsHistory[fm.shortsDate] || { total: 0, mobile: 0, laptop: 0 };
+          fm.shortsHistory[fm.shortsDate] = {
+            total: Math.max(Number(ex.total || 0), prevTot),
+            mobile: Math.max(Number(ex.mobile || 0), prevMob),
+            laptop: Math.max(Number(ex.laptop || 0), prevLap)
+          };
+        }
+        fm.shortsDate = _todayStr;
+        fm.shortsWatched = 0;
+        fm.mobileShortsToday = 0;
+        fm.laptopShortsToday = 0;
+      } else if (!fm.shortsDate) {
+        fm.shortsDate = _todayStr;
+      }
       return fm;
     }
 
@@ -3418,9 +3474,48 @@
               : (baseFM.studyAppsCustomized
                   ? (Array.isArray(baseFM.studyApps) ? [...baseFM.studyApps] : [])
                   : Array.from(new Set([...(defFM.studyApps || []), ...(baseFM.studyApps || []), ...(incFM.studyApps || [])]))),
-            studyAppsCustomized: Boolean(incFM.studyAppsCustomized || baseFM.studyAppsCustomized)
+            studyAppsCustomized: Boolean(incFM.studyAppsCustomized || baseFM.studyAppsCustomized),
+            shortsHistory: {}
           }
-        : baseFM;
+        : { ...defFM, ...baseFM };
+
+      // Always merge today's Shorts count & shortsHistory monotonically (never wipe a real count with 0 during sync)
+      const _mergeToday = getLocalISODate(new Date());
+      const _bToday = !baseFM.shortsDate || baseFM.shortsDate === _mergeToday;
+      const _iToday = Boolean(incFM) && (!incFM.shortsDate || incFM.shortsDate === _mergeToday);
+      const _bLap = _bToday ? Math.max(0, Number(baseFM.laptopShortsToday || 0)) : 0;
+      const _iLap = _iToday ? Math.max(0, Number(incFM.laptopShortsToday || 0)) : 0;
+      const _bMob = _bToday ? Math.max(0, Number(baseFM.mobileShortsToday ?? Math.max(0, Number(baseFM.shortsWatched || 0) - _bLap))) : 0;
+      const _iMob = _iToday ? Math.max(0, Number(incFM.mobileShortsToday ?? Math.max(0, Number(incFM.shortsWatched || 0) - _iLap))) : 0;
+      const _mMob = Math.max(_bMob, _iMob);
+      const _mLap = Math.max(_bLap, _iLap);
+      const _mTot = Math.max(_mMob + _mLap, _bToday ? Number(baseFM.shortsWatched || 0) : 0, _iToday ? Number(incFM.shortsWatched || 0) : 0);
+
+      const _mergedHist = {};
+      const _bH = (baseFM && baseFM.shortsHistory) || {};
+      const _iH = (incFM && incFM.shortsHistory) || {};
+      for (const d of new Set([...Object.keys(_bH), ...Object.keys(_iH)])) {
+        const b = _bH[d] || {};
+        const i = _iH[d] || {};
+        _mergedHist[d] = {
+          total: Math.max(Number(b.total || 0), Number(i.total || 0)),
+          mobile: Math.max(Number(b.mobile || 0), Number(i.mobile || 0)),
+          laptop: Math.max(Number(b.laptop || 0), Number(i.laptop || 0))
+        };
+      }
+      if (_mTot > 0) {
+        const curH = _mergedHist[_mergeToday] || { total: 0, mobile: 0, laptop: 0 };
+        _mergedHist[_mergeToday] = {
+          total: Math.max(Number(curH.total || 0), _mTot),
+          mobile: Math.max(Number(curH.mobile || 0), _mMob),
+          laptop: Math.max(Number(curH.laptop || 0), _mLap)
+        };
+      }
+      mergedFM.shortsDate = _mergeToday;
+      mergedFM.mobileShortsToday = _mMob;
+      mergedFM.laptopShortsToday = _mLap;
+      mergedFM.shortsWatched = _mTot;
+      mergedFM.shortsHistory = _mergedHist;
 
       return {
         logs: Array.from(logMap.values()).sort((a, b) => b.id - a.id),
@@ -3470,6 +3565,7 @@
         applyThemeAndAccent();
         populateSubcatDropdowns();
         renderAll();
+        if (document.getElementById('asbFocusModePage')?.classList.contains('open')) renderFocusModeAll();
         statusEl.textContent = `Cloud Synced (${new Date().toLocaleTimeString()})`;
         statusEl.style.color = '#10b981';
       }, (error) => {
@@ -3675,6 +3771,7 @@
       document.getElementById('loggerActiveDateBadge').textContent = displayLabel;
       document.getElementById('pinnedDateTitle').textContent = displayLabel;
       renderAll();
+      if (document.getElementById('asbFocusModePage')?.classList.contains('open')) renderFocusModeAll();
     }
 
     function shiftActiveDate(days) {
@@ -4093,7 +4190,18 @@
               <span class="badge">${escapeHtml(l.mainCategory)}</span>
               ${l.isStudy ? `<span class="badge badge-sub">${escapeHtml(l.subCategory)}</span>` : ''}
             </div>
-            <div style="font-weight:600; color:var(--text); margin-top:2px;">${escapeHtml(l.note)}</div>
+            <div style="font-weight:600; color:var(--text); margin-top:2px;">${escapeHtml((() => {
+              const rawNote = String(l.note || '');
+              const src = String(l.sourceApp || l.subCategory || '').trim();
+              if (l.autoTracked && src && !rawNote.toLowerCase().includes(src.toLowerCase())) {
+                const shortLabel = rawNote
+                  .replace(/Auto-synced from Digital Wellbeing/i, 'Digital Wellbeing')
+                  .replace(/Synced from Digital Wellbeing \(Calibrated\)/i, 'Edited (Wellbeing)')
+                  .replace(/Auto-synced from Study App/i, 'Study App');
+                return `${src} · ${shortLabel}`;
+              }
+              return rawNote;
+            })())}</div>
           </div>
           <div style="display:flex; align-items:center; gap:6px;">
             <span style="font-weight:800; color:var(--accent-text); white-space:nowrap;">${formatMinsHM(l.minutes)}</span>
@@ -4241,12 +4349,123 @@
       renderFocusShortcutBadge();
     }
 
+    const FM_TAB_ORDER = ['overview', 'limits', 'vault', 'schedules', 'insights', 'settings'];
+    let fmOutTimer = null;
     function switchFmTab(tabName) {
+      const prevTab = fmActiveTab;
+      const prevIdx = FM_TAB_ORDER.indexOf(prevTab);
+      const nextIdx = FM_TAB_ORDER.indexOf(tabName);
+      const goingForward = (prevIdx >= 0 && nextIdx >= 0 && nextIdx > prevIdx);
+      const shouldAnim = (prevIdx >= 0 && nextIdx >= 0 && prevIdx !== nextIdx);
       fmActiveTab = tabName;
-      document.querySelectorAll('.fm-tab-panel').forEach(p => { p.style.display = (p.id === `fmTab-${tabName}`) ? 'flex' : 'none'; });
-      document.querySelectorAll('.fm-tab-btn').forEach(b => { b.classList.toggle('active', b.dataset.fmTab === tabName); });
+
+      if (fmOutTimer) { clearTimeout(fmOutTimer); fmOutTimer = null; }
+      const leavingPanel = shouldAnim ? document.getElementById(`fmTab-${prevTab}`) : null;
+
+      document.querySelectorAll('.fm-tab-panel').forEach(p => {
+        p.classList.remove('fm-anim-right', 'fm-anim-left', 'fm-out-left', 'fm-out-right');
+        p.style.transform = '';
+        p.style.opacity = '';
+        p.style.transition = '';
+        const isTarget = (p.id === `fmTab-${tabName}`);
+        if (isTarget) {
+          p.style.display = 'flex';
+          if (shouldAnim) {
+            void p.offsetWidth;
+            p.classList.add(goingForward ? 'fm-anim-right' : 'fm-anim-left');
+          }
+        } else if (p === leavingPanel) {
+          p.style.display = 'flex';
+          void p.offsetWidth;
+          p.classList.add(goingForward ? 'fm-out-left' : 'fm-out-right');
+        } else {
+          p.style.display = 'none';
+        }
+      });
+
+      if (leavingPanel) {
+        fmOutTimer = setTimeout(() => {
+          leavingPanel.classList.remove('fm-out-left', 'fm-out-right');
+          if (fmActiveTab !== prevTab) leavingPanel.style.display = 'none';
+        }, 270);
+      }
+
+      document.querySelectorAll('.fm-tab-btn').forEach(b => {
+        const isAct = b.dataset.fmTab === tabName;
+        b.classList.toggle('active', isAct);
+        if (isAct && typeof b.scrollIntoView === 'function') {
+          try { b.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); } catch (_) {}
+        }
+      });
       renderFocusModeAll();
     }
+
+    (function initFocusModeSwipeTabs() {
+      let startX = 0, startY = 0, startTime = 0, tracking = false, activePanel = null, lockedHorizontal = false;
+
+      const resetPanelTransform = (panel) => {
+        if (!panel) return;
+        panel.style.transition = 'transform 0.18s ease-out, opacity 0.18s ease-out';
+        panel.style.transform = '';
+        panel.style.opacity = '';
+        setTimeout(() => { if (panel) panel.style.transition = ''; }, 190);
+      };
+
+      document.addEventListener('touchstart', (e) => {
+        if (!e.touches || e.touches.length !== 1) { tracking = false; return; }
+        const fmRoot = document.getElementById('asbFocusModePage');
+        if (!fmRoot || !fmRoot.classList.contains('open')) { tracking = false; return; }
+        if (!fmRoot.contains(e.target)) { tracking = false; return; }
+        const tag = (e.target.tagName || '').toUpperCase();
+        if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || e.target.closest('.fm-nav-tabs') || e.target.closest('.fm-modal-backdrop.open')) {
+          tracking = false;
+          return;
+        }
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        startTime = Date.now();
+        activePanel = document.getElementById(`fmTab-${fmActiveTab}`);
+        lockedHorizontal = false;
+        tracking = true;
+      }, { passive: true });
+
+      document.addEventListener('touchmove', (e) => {
+        if (!tracking || !activePanel || !e.touches || e.touches.length !== 1) return;
+        const dx = e.touches[0].clientX - startX;
+        const dy = e.touches[0].clientY - startY;
+        if (!lockedHorizontal) {
+          if (Math.abs(dy) > 16 && Math.abs(dy) > Math.abs(dx)) { tracking = false; resetPanelTransform(activePanel); return; }
+          if (Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.25) lockedHorizontal = true;
+        }
+        if (lockedHorizontal) {
+          const idx = FM_TAB_ORDER.indexOf(fmActiveTab);
+          const atEdge = (dx > 0 && idx === 0) || (dx < 0 && idx === FM_TAB_ORDER.length - 1);
+          const clamped = Math.max(-92, Math.min(92, dx * (atEdge ? 0.22 : 0.62)));
+          activePanel.style.transition = 'none';
+          activePanel.style.transform = `translateX(${clamped}px)`;
+          activePanel.style.opacity = String(Math.max(0.72, 1 - Math.abs(clamped) / 180));
+        }
+      }, { passive: true });
+
+      document.addEventListener('touchend', (e) => {
+        if (!tracking || !e.changedTouches || !e.changedTouches.length) return;
+        tracking = false;
+        const panel = activePanel;
+        activePanel = null;
+        const dx = e.changedTouches[0].clientX - startX;
+        const dy = e.changedTouches[0].clientY - startY;
+        const dt = Date.now() - startTime;
+        const idx = FM_TAB_ORDER.indexOf(fmActiveTab);
+        const validSwipe = (dt <= 750 && Math.abs(dx) >= 52 && Math.abs(dx) > Math.abs(dy) * 1.35 && idx !== -1);
+        if (validSwipe && dx < 0 && idx < FM_TAB_ORDER.length - 1) {
+          switchFmTab(FM_TAB_ORDER[idx + 1]);
+        } else if (validSwipe && dx > 0 && idx > 0) {
+          switchFmTab(FM_TAB_ORDER[idx - 1]);
+        } else {
+          resetPanelTransform(panel);
+        }
+      }, { passive: true });
+    })();
 
     function fmOpenModal(id) { const m = document.getElementById(id); if (m) m.classList.add('open'); }
     function fmCloseModal(id) { const m = document.getElementById(id); if (m) m.classList.remove('open'); }
@@ -4564,8 +4783,15 @@
     // --- Shorts Counter ---
     function fmAddShorts(delta) {
       const fm = ensureFocusModeObj();
+      const todayStr = getLocalISODate(new Date());
       const wasUnder = fm.shortsWatched < fm.shortsLimit;
       fm.shortsWatched += delta;
+      fm.shortsDate = todayStr;
+      const lap = Math.max(0, Number(fm.laptopShortsToday || 0));
+      const mob = Math.max(0, Number(fm.mobileShortsToday ?? Math.max(0, fm.shortsWatched - delta - lap))) + delta;
+      fm.mobileShortsToday = mob;
+      if (!fm.shortsHistory || typeof fm.shortsHistory !== 'object') fm.shortsHistory = {};
+      fm.shortsHistory[todayStr] = { total: fm.shortsWatched, mobile: mob, laptop: lap };
       saveDB(true);
       if ((wasUnder && fm.shortsWatched >= fm.shortsLimit) || (fm.shortsWatched >= fm.shortsLimit && fm.strictLimitsLocked)) {
         fmBlockedTarget = { type: 'shorts', id: null };
@@ -4579,16 +4805,23 @@
     }
 
     function fmResetShorts() {
-      const fm = ensureFocusModeObj();
-      const doIt = () => {
-        ensureFocusModeObj().shortsWatched = 0;
-        try { window.ASBAndroidNative && window.ASBAndroidNative.resetNativeShortsCount && window.ASBAndroidNative.resetNativeShortsCount(); } catch (e) {}
-        saveDB(true);
-        renderFocusModeAll();
-        showAsbToast('Shorts count reset to 0.', 'success');
-      };
-      if (fm.strictLimitsLocked) fmOpenUnlockChallenge('Reset Shorts Counter', doIt);
-      else doIt();
+      showAsbToast('Shorts count resets automatically at midnight and cannot be manually zeroed. You can adjust your Daily Cap instead.', 'info');
+    }
+
+    function fmToggleInlineShortsCap(forceState) {
+      const row = document.getElementById('fmInlineShortsCapRow');
+      const inp = document.getElementById('fmInlineShortsCapInput');
+      if (!row) return;
+      const show = (typeof forceState === 'boolean') ? forceState : (row.style.display === 'none' || !row.style.display);
+      if (show && inp) inp.value = Number(ensureFocusModeObj().shortsLimit || 30);
+      row.style.display = show ? 'flex' : 'none';
+    }
+
+    function fmApplyInlineShortsCap() {
+      const inp = document.getElementById('fmInlineShortsCapInput');
+      const val = Math.max(1, Math.min(500, Math.round(Number(inp && inp.value) || 30)));
+      fmUpdateShortsLimit(val);
+      fmToggleInlineShortsCap(false);
     }
 
     function fmRequestToggleShortsLimit() {
@@ -4695,8 +4928,8 @@
           existingLog.calibratedDate = todayStr;
           existingLog.lastRawSyncedMins = baseRaw;
           existingLog.note = isStudyApp
-            ? `Auto-tracked Study (${cleanName}) · Calibrated`
-            : 'Synced from Digital Wellbeing (Calibrated)';
+            ? `${cleanName} · Edited (Study App)`
+            : `${cleanName} · Edited (Wellbeing)`;
           existingLog.updatedAt = Date.now();
         }
       } else if (target >= 1 && cleanName) {
@@ -4708,8 +4941,8 @@
           mainCategory: isStudyApp ? 'Study' : 'Social Media',
           subCategory: isStudyApp ? 'Online Class' : cleanName,
           note: isStudyApp
-            ? `Auto-tracked Study App (${cleanName}) · Calibrated`
-            : 'Synced from Digital Wellbeing (Calibrated)',
+            ? `${cleanName} · Edited (Study App)`
+            : `${cleanName} · Edited (Wellbeing)`,
           minutes: target,
           isStudy: isStudyApp,
           autoTracked: true,
@@ -5042,11 +5275,9 @@
       const fm = ensureFocusModeObj();
       const doIt = () => {
         fm.apps.forEach(a => { fmCalibrateAppUsage(a.name, 0, false); });
-        ensureFocusModeObj().shortsWatched = 0;
-        try { window.ASBAndroidNative && window.ASBAndroidNative.resetNativeShortsCount && window.ASBAndroidNative.resetNativeShortsCount(); } catch (e) {}
         saveDB(true);
         renderFocusModeAll();
-        showAsbToast("Today's screen time and Shorts count reset.", 'success');
+        showAsbToast("Today's app screen time reset (Shorts count is protected and auto-resets daily).", 'success');
       };
       if (fm.strictLimitsLocked) fmOpenUnlockChallenge("Reset Today's Screen Time", doIt);
       else doIt();
@@ -5123,14 +5354,43 @@
       document.getElementById('fmSettingShortsLimit').value = fm.shortsLimit;
       document.getElementById('fmToggleSoundBtn').className = `fm-switch ${fm.soundEnabled ? 'on' : ''}`;
 
-      // Shorts Counter
+      // Shorts Counter (Automatically shows Today live OR Selected Previous Date from shortsHistory)
       const shortsLimOn = fm.shortsLimitEnabled !== false;
-      const sPct = shortsLimOn ? Math.min(100, Math.round((fm.shortsWatched / Math.max(1, fm.shortsLimit)) * 100)) : 0;
-      document.getElementById('fmShortsCountBig').textContent = `${fm.shortsWatched} Shorts`;
+      const _todayS = getLocalISODate(new Date());
+      const _selDate = activeDate || _todayS;
+      const _isTodayView = (_selDate === _todayS);
+      const _histEntry = (fm.shortsHistory && fm.shortsHistory[_selDate]) || null;
+
+      const _dispTotal = _isTodayView
+        ? Math.max(0, Number(fm.shortsWatched || 0))
+        : Math.max(0, Number(_histEntry ? _histEntry.total : 0));
+      const _lapS = _isTodayView
+        ? ((fm.shortsDate === _todayS) ? Math.max(0, Number(fm.laptopShortsToday || 0)) : 0)
+        : Math.max(0, Number(_histEntry ? _histEntry.laptop : 0));
+      const _mobS = _isTodayView
+        ? ((fm.shortsDate === _todayS) ? Math.max(0, Number(fm.mobileShortsToday ?? Math.max(0, _dispTotal - _lapS))) : _dispTotal)
+        : Math.max(0, Number(_histEntry ? _histEntry.mobile : _dispTotal));
+
+      const dateLblEl = document.getElementById('fmShortsDateLabel');
+      if (dateLblEl) {
+        if (_isTodayView) {
+          dateLblEl.textContent = 'Short-Form Videos Watched Today';
+        } else {
+          const prettyD = new Date(_selDate + 'T00:00:00').toLocaleDateString('en-US', { day: '2-digit', month: 'short', year: 'numeric' });
+          dateLblEl.textContent = `Short-Form Videos Watched · ${prettyD}`;
+        }
+      }
+      const addBtnsEl = document.getElementById('fmShortsAddBtns');
+      if (addBtnsEl) addBtnsEl.style.display = _isTodayView ? 'flex' : 'none';
+
+      const sPct = shortsLimOn ? Math.min(100, Math.round((_dispTotal / Math.max(1, fm.shortsLimit)) * 100)) : 0;
+      document.getElementById('fmShortsCountBig').textContent = `${_dispTotal} Shorts`;
       const shortsBadge = document.getElementById('fmShortsStatusBadge');
-      shortsBadge.textContent = shortsLimOn ? `${fm.shortsWatched} / ${fm.shortsLimit} Limit` : `${fm.shortsWatched} · Limit OFF`;
+      shortsBadge.textContent = shortsLimOn ? `${_dispTotal} / ${fm.shortsLimit} Limit` : `${_dispTotal} · Limit OFF`;
       shortsBadge.className = shortsLimOn ? 'badge badge-danger' : 'badge badge-date';
-      document.getElementById('fmShortsEstTime').textContent = `~${Math.round(fm.shortsWatched * 0.85)} mins estimated scroll time`;
+      document.getElementById('fmShortsEstTime').textContent = _lapS > 0
+        ? `Mobile: ${_mobS} · Laptop: ${_lapS} · ~${Math.round(_dispTotal * 0.85)} mins scroll`
+        : `~${Math.round(_dispTotal * 0.85)} mins estimated scroll time`;
       document.getElementById('fmShortsBarFill').style.width = `${sPct}%`;
       document.getElementById('fmShortsCapLabel').textContent = shortsLimOn ? String(fm.shortsLimit) : `Off (${fm.shortsLimit})`;
       const swLimOv = document.getElementById('fmToggleShortsLimitOverview');
@@ -5445,7 +5705,7 @@
             date: todayStr,
             mainCategory: 'Study App (Auto)',
             subCategory: cleanName,
-            note: 'Auto-synced from Study App',
+            note: `${cleanName} · Study App`,
             minutes: nextMins,
             isStudy: true,
             autoTracked: true,
@@ -5482,11 +5742,28 @@
       isShortsHudEnabled: () => Boolean(ensureFocusModeObj().shortsHudEnabled),
       isShortsLimitEnabled: () => Boolean(ensureFocusModeObj().shortsLimitEnabled !== false),
       getShortsLimit: () => Number(ensureFocusModeObj().shortsLimit || 30),
+      getLaptopShortsCount: () => {
+        const fm = ensureFocusModeObj();
+        const todayStr = getLocalISODate(new Date());
+        if (fm.shortsDate && fm.shortsDate !== todayStr) return 0;
+        return Math.max(0, Number(fm.laptopShortsToday || 0));
+      },
       pushShortsFromAndroid: (count) => {
         const fm = ensureFocusModeObj();
-        const nextVal = Math.max(0, Number(count) || 0);
-        if (Number(fm.shortsWatched || 0) === nextVal) return false;
-        fm.shortsWatched = nextVal;
+        const todayStr = getLocalISODate(new Date());
+        if (fm.shortsDate !== todayStr) {
+          fm.shortsDate = todayStr;
+          fm.laptopShortsToday = 0;
+        }
+        const mobileVal = Math.max(0, Number(count) || 0);
+        const laptopVal = Math.max(0, Number(fm.laptopShortsToday || 0));
+        const combined = mobileVal + laptopVal;
+        if (Number(fm.mobileShortsToday || 0) === mobileVal && Number(fm.shortsWatched || 0) === combined) return false;
+        fm.mobileShortsToday = mobileVal;
+        fm.shortsWatched = combined;
+        if (!fm.shortsHistory || typeof fm.shortsHistory !== 'object') fm.shortsHistory = {};
+        fm.shortsHistory[todayStr] = { total: combined, mobile: mobileVal, laptop: laptopVal };
+        fm.updatedAt = Date.now();
         saveDB(true);
         return true;
       },
@@ -5523,7 +5800,7 @@
               date: todayStr,
               mainCategory: 'Social Media',
               subCategory: cleanName,
-              note: 'Auto-synced from Digital Wellbeing',
+              note: `${cleanName} · Digital Wellbeing`,
               minutes: nextMins,
               isStudy: false,
               autoTracked: true,
